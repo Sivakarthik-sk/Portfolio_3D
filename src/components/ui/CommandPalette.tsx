@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Bot,
+  Code2,
   Compass,
   Copy,
   FileText,
   Hand,
+  Languages,
+  Mail,
   Moon,
+  Music,
   Search,
   Sparkles,
   Sun,
   Volume2,
 } from 'lucide-react';
 import { PORTFOLIO_PROFILE } from '../../data/portfolio';
+import { unlockAdaptiveAudio } from '../../hooks/useAdaptiveAudio';
 import { scrollToSection } from '../../hooks/useLenisGsap';
 import { useRobotSpeech } from '../../hooks/useRobotSpeech';
 import { useSceneStore } from '../../store/useSceneStore';
@@ -30,10 +35,15 @@ export function CommandPalette() {
   const setOpen = useSceneStore((s) => s.setCommandPaletteOpen);
   const theme = useSceneStore((s) => s.theme);
   const toggleTheme = useSceneStore((s) => s.toggleTheme);
+  const language = useSceneStore((s) => s.language);
+  const toggleLanguage = useSceneStore((s) => s.toggleLanguage);
+  const musicEnabled = useSceneStore((s) => s.musicEnabled);
+  const setMusicEnabled = useSceneStore((s) => s.setMusicEnabled);
   const triggerWave = useSceneStore((s) => s.triggerWave);
   const triggerCelebrate = useSceneStore((s) => s.triggerCelebrate);
   const setChatOpen = useSceneStore((s) => s.setChatOpen);
   const setResumeOpen = useSceneStore((s) => s.setResumeOpen);
+  const setContactOpen = useSceneStore((s) => s.setContactOpen);
   const setMuted = useSceneStore((s) => s.setMuted);
   const showToast = useSceneStore((s) => s.showToast);
 
@@ -119,6 +129,31 @@ export function CommandPalette() {
         run: () => toggleTheme(),
       },
       {
+        id: 'toggle-lang',
+        label:
+          language === 'en'
+            ? 'Switch Robot & Chat Language to தமிழ் (Tamil)'
+            : 'Switch Robot & Chat Language to English',
+        hint: 'EN | தமிழ்',
+        category: 'Bilingual',
+        icon: Languages,
+        run: () => toggleLanguage(),
+      },
+      {
+        id: 'toggle-music',
+        label: musicEnabled
+          ? 'Mute Scroll-Reactive Ambient Music'
+          : 'Play Scroll-Reactive Ambient Music',
+        hint: 'Synth',
+        category: 'Audio',
+        icon: Music,
+        run: () => {
+          const next = !musicEnabled;
+          setMusicEnabled(next);
+          if (next) void unlockAdaptiveAudio();
+        },
+      },
+      {
         id: 'robot-wave',
         label: 'Make Robot Wave',
         hint: 'Gesture',
@@ -143,7 +178,11 @@ export function CommandPalette() {
         run: () => {
           setMuted(false);
           triggerWave();
-          speak(PORTFOLIO_PROFILE.spokenIntro);
+          const script =
+            language === 'ta'
+              ? PORTFOLIO_PROFILE.spokenIntroTa
+              : PORTFOLIO_PROFILE.spokenIntro;
+          speak(script, { language, isIntro: true, caption: script });
         },
       },
       {
@@ -155,12 +194,29 @@ export function CommandPalette() {
         run: () => setChatOpen(true),
       },
       {
+        id: 'open-contact',
+        label: 'Open Contact Me Popup (Email / Mobile)',
+        hint: 'Form',
+        category: 'Recruiter',
+        icon: Mail,
+        run: () => setContactOpen(true),
+      },
+      {
         id: 'preview-resume',
         label: 'Preview Interactive Resume',
         hint: 'CV',
         category: 'Recruiter',
         icon: FileText,
         run: () => setResumeOpen(true),
+      },
+      {
+        id: 'open-github',
+        label: 'Open GitHub Profile (Sivakarthik-sk)',
+        hint: 'Link',
+        category: 'Recruiter',
+        icon: Code2,
+        run: () =>
+          window.open(PORTFOLIO_PROFILE.github, '_blank', 'noopener,noreferrer'),
       },
       {
         id: 'copy-email',
@@ -177,12 +233,17 @@ export function CommandPalette() {
       },
     ],
     [
+      language,
+      musicEnabled,
       setChatOpen,
+      setContactOpen,
+      setMusicEnabled,
       setMuted,
       setResumeOpen,
       showToast,
       speak,
       theme,
+      toggleLanguage,
       toggleTheme,
       triggerCelebrate,
       triggerWave,
@@ -221,7 +282,7 @@ export function CommandPalette() {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a command, section, or robot action..."
+            placeholder="Type a command, section, language, or robot action..."
             className="flex-1 bg-transparent text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
           />
           <span className="font-mono-tech rounded border border-[var(--glass-border)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">

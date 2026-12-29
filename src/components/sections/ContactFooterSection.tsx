@@ -8,6 +8,7 @@ import {
   FileText,
   Globe,
   Hand,
+  MessageSquarePlus,
 } from 'lucide-react';
 import { PORTFOLIO_PROFILE } from '../../data/portfolio';
 import { useSceneStore } from '../../store/useSceneStore';
@@ -28,11 +29,15 @@ function formatIstClock(): string {
 }
 
 export function ContactFooterSection() {
+  const language = useSceneStore((s) => s.language);
   const showToast = useSceneStore((s) => s.showToast);
   const triggerWave = useSceneStore((s) => s.triggerWave);
   const setResumeOpen = useSceneStore((s) => s.setResumeOpen);
+  const setContactOpen = useSceneStore((s) => s.setContactOpen);
   const [copied, setCopied] = useState(false);
   const [istTime, setIstTime] = useState(() => formatIstClock());
+
+  const isTamil = language === 'ta';
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -63,10 +68,14 @@ export function ContactFooterSection() {
           05 // CONNECT &amp; COLLABORATE
         </p>
         <h2 className="font-display hero-headline-gradient mt-2.5 text-3xl font-bold tracking-tight sm:text-5xl">
-          Let&apos;s engineer autonomous systems together.
+          {isTamil
+            ? 'இணைந்து தன்னாட்சி அமைப்புகளை உருவாக்குவோம்.'
+            : "Let's engineer autonomous systems together."}
         </h2>
         <p className="mt-2.5 text-xs text-[var(--text-secondary)] sm:text-base">
-          Open to Summer 2027 AI, Robotics, and Autonomous Systems research internships and engineering collaborations.
+          {isTamil
+            ? '2027 கோடைகால AI, ரோபோடிக்ஸ் & ஆட்டோனாமஸ் ஆராய்ச்சிப் பணிகளுக்குத் தயார்.'
+            : 'Open to Summer 2027 AI, Robotics, and Autonomous Systems research internships and engineering collaborations.'}
         </p>
       </div>
 
@@ -76,6 +85,19 @@ export function ContactFooterSection() {
       {/* Bottom Contact Actions */}
       <div className="pointer-events-auto mx-auto w-full max-w-4xl space-y-5">
         <div className="flex flex-wrap items-center justify-center gap-3">
+          <MagneticButton>
+            <button
+              type="button"
+              onClick={() => setContactOpen(true)}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.28)] transition-all hover:opacity-95 active:scale-95 cursor-pointer"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              <span>
+                {isTamil ? 'தொடர்பு கொள்ள / செய்தி அனுப்பு' : 'Contact Me / Send Message'}
+              </span>
+            </button>
+          </MagneticButton>
+
           <MagneticButton>
             <button
               type="button"
@@ -98,7 +120,7 @@ export function ContactFooterSection() {
               className="glass-elevated inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium text-[var(--accent)] transition-colors hover:border-[var(--glass-border-hover)] cursor-pointer"
             >
               <Hand className="h-4 w-4" />
-              <span>Say Hi</span>
+              <span>{isTamil ? 'வணக்கம்' : 'Say Hi'}</span>
             </button>
           </MagneticButton>
         </div>
@@ -117,7 +139,7 @@ export function ContactFooterSection() {
                   GitHub
                 </div>
                 <div className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
-                  Source &amp; Simulators
+                  @Sivakarthik-sk
                 </div>
               </div>
             </div>
@@ -164,7 +186,7 @@ export function ContactFooterSection() {
           </button>
         </div>
 
-        {/* Live IST Telemetry + Copyright Strip (clears bottom-right SIVA-BOT pill) */}
+        {/* Live IST Telemetry + Portfolio_3D Repo Credit + Copyright Strip */}
         <div className="glass-surface flex flex-col items-center justify-between gap-2 rounded-2xl px-5 py-3 text-xs text-[var(--text-muted)] sm:flex-row md:mr-56">
           <span className="font-mono-tech text-[var(--text-secondary)]">
             © 2027 {PORTFOLIO_PROFILE.name}
@@ -178,9 +200,14 @@ export function ContactFooterSection() {
             </span>
           </div>
 
-          <span className="font-mono-tech text-[var(--text-secondary)]">
-            ZERO-WATERMARK WEBGL · R3F + LENIS
-          </span>
+          <a
+            href={PORTFOLIO_PROFILE.portfolioRepo}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono-tech text-[var(--text-secondary)] transition-colors hover:text-[var(--accent)]"
+          >
+            Portfolio_3D Source ↗
+          </a>
         </div>
       </div>
     </footer>

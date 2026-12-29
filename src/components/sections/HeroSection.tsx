@@ -6,15 +6,21 @@ import { useSceneStore } from '../../store/useSceneStore';
 import { MagneticButton } from '../ui/MagneticButton';
 
 export function HeroSection() {
+  const language = useSceneStore((s) => s.language);
   const triggerWave = useSceneStore((s) => s.triggerWave);
   const setResumeOpen = useSceneStore((s) => s.setResumeOpen);
   const setMuted = useSceneStore((s) => s.setMuted);
   const { speak } = useRobotSpeech();
 
+  const isTamil = language === 'ta';
+
   const handleHearIntro = () => {
     setMuted(false);
     triggerWave();
-    speak(PORTFOLIO_PROFILE.spokenIntro);
+    const script = isTamil
+      ? PORTFOLIO_PROFILE.spokenIntroTa
+      : PORTFOLIO_PROFILE.spokenIntro;
+    speak(script, { language, isIntro: true, caption: script });
   };
 
   return (
@@ -43,7 +49,7 @@ export function HeroSection() {
       {/* Center Breathing Room for the 3D Greeting Robot */}
       <div className="flex-1 min-h-[280px] sm:min-h-[340px]" />
 
-      {/* Bottom Action Bar & Scroll Indicator with Safe Responsive Padding (clears bottom-right SIVA-BOT pill) */}
+      {/* Bottom Action Bar & Scroll Indicator with Safe Responsive Padding */}
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-6 md:px-10 md:pr-64">
         <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
           <MagneticButton>
@@ -52,7 +58,7 @@ export function HeroSection() {
               onClick={() => scrollToSection('[data-section="projects"]')}
               className="inline-flex items-center gap-2 rounded-full bg-[var(--text-primary)] px-5 py-2.5 text-sm font-medium text-[var(--bg-primary)] transition-all hover:opacity-90 hover:shadow-[0_0_24px_rgba(56,189,248,0.28)] active:scale-95 cursor-pointer sm:px-6 sm:py-3"
             >
-              <span>Explore Work</span>
+              <span>{isTamil ? 'திட்டங்களைப் பார்' : 'Explore Work'}</span>
               <ArrowDownRight className="h-4 w-4" />
             </button>
           </MagneticButton>
@@ -64,7 +70,7 @@ export function HeroSection() {
               className="glass-surface inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-all hover:border-[var(--glass-border-hover)] active:scale-95 cursor-pointer sm:px-6 sm:py-3"
             >
               <FileText className="h-4 w-4 text-[var(--accent)]" />
-              <span>Download Resume</span>
+              <span>{isTamil ? 'ரெஸ்யூம்' : 'Download Resume'}</span>
             </button>
           </MagneticButton>
 
@@ -76,7 +82,7 @@ export function HeroSection() {
               title="Robot waves and speaks welcome intro"
             >
               <Volume2 className="h-3.5 w-3.5" />
-              <span>Hear Intro</span>
+              <span>{isTamil ? 'அறிமுகம் கேள்' : 'Hear Intro'}</span>
             </button>
           </MagneticButton>
 

@@ -65,7 +65,8 @@ export const PORTFOLIO_PROFILE = {
   role: 'AI, Robotics & Autonomous Systems Engineer',
   availability: 'AVAILABLE FOR SUMMER 2027 RESEARCH & AI/ROBOTICS ROLES',
   email: 'sivakarthikbaskar@gmail.com',
-  github: 'https://github.com/YOUR_GITHUB',
+  github: 'https://github.com/Sivakarthik-sk',
+  portfolioRepo: 'https://github.com/Sivakarthik-sk/Portfolio_3D',
   linkedin: 'https://www.linkedin.com/in/sivakarthik-baskar-068516329',
   resumeUrl: '/resume.pdf',
   location: 'Coimbatore / Nagercoil, India',
@@ -73,7 +74,9 @@ export const PORTFOLIO_PROFILE = {
   degree: 'B.Tech Computer Science & Engineering · Minor in AI/ML',
   cgpa: '9.20 / 10.0',
   spokenIntro:
-    "Hi there! I'm Sivakarthik's studio companion. Sivakarthik Baskar is an AI, Robotics, and Autonomous Systems engineer building CARLA digital twins, multi-agent AI, and physical robotics.",
+    "Hi! Welcome to Sivakarthik Baskar's portfolio. I'm your interactive guide — let's explore his work in AI, robotics, autonomous vehicles, and research together. Scroll down to dive in, or click me anytime to chat!",
+  spokenIntroTa:
+    'வணக்கம்! சிவகார்த்திக் பாஸ்கரின் போர்ட்ஃபோலியோவுக்கு வரவேற்கிறேன். நான் உங்களுக்கான இன்டராக்டிவ் ரோபோட். ஏஐ, ரோபோடிக்ஸ், ஆட்டோனாமஸ் வாகனங்கள் மற்றும் இவரோட ஆராய்ச்சிப் பணிகளை ஒன்றாகப் பார்க்கலாம். கீழே ஸ்க்ரோல் பண்ணுங்க, இல்லனா என்கிட்ட நேரடியா பேசுங்க!',
 };
 
 export const NAV_ITEMS = [
@@ -217,7 +220,7 @@ export const SELECTED_PROJECTS: ProjectItem[] = [
       'SLSQP Model Predictive Controller regulates charging current against contact thermal ceilings and battery SoC targets.',
     ],
     stack: ['CARLA', 'Python', 'SciPy SLSQP', 'V2I Telemetry', 'ROS 2'],
-    githubUrl: 'https://github.com/YOUR_GITHUB',
+    githubUrl: 'https://github.com/Sivakarthik-sk',
   },
   {
     id: 'siva-assistant',
@@ -239,7 +242,7 @@ export const SELECTED_PROJECTS: ProjectItem[] = [
       'Self-improvement memory logs failed tool traces and synthesizes reusable skill patches for recurring workflows.',
     ],
     stack: ['Python', 'TypeScript', 'Playwright', 'n8n', 'DeepSeek', 'Qwen'],
-    githubUrl: 'https://github.com/YOUR_GITHUB',
+    githubUrl: 'https://github.com/Sivakarthik-sk',
   },
   {
     id: 'sentinel-x',
@@ -261,7 +264,7 @@ export const SELECTED_PROJECTS: ProjectItem[] = [
       'Confidence-aware risk scorer surfaces calibrated remediation playbooks with explicit evidence attribution.',
     ],
     stack: ['Python', 'PyTorch', 'NetworkX', 'Multi-Agent LLM', 'FastAPI'],
-    githubUrl: 'https://github.com/YOUR_GITHUB',
+    githubUrl: 'https://github.com/Sivakarthik-sk',
   },
   {
     id: 'vru-crossing',
@@ -283,7 +286,7 @@ export const SELECTED_PROJECTS: ProjectItem[] = [
       'Designed for downstream planner integration where conservative safety margins depend on predictive variance.',
     ],
     stack: ['PyTorch', 'OpenCV', 'YOLOv8', 'Graph Neural Nets', 'Python'],
-    githubUrl: 'https://github.com/YOUR_GITHUB',
+    githubUrl: 'https://github.com/Sivakarthik-sk',
   },
 ];
 

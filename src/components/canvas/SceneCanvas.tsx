@@ -49,10 +49,11 @@ export function SceneCanvas({
   const [isVisible, setIsVisible] = useState(
     () => typeof document === 'undefined' || !document.hidden,
   );
-  const [eventRoot, setEventRoot] = useState<HTMLElement | undefined>(undefined);
+  const [eventRoot] = useState<HTMLElement | undefined>(() =>
+    typeof document !== 'undefined' ? document.body : undefined,
+  );
 
   useEffect(() => {
-    setEventRoot(document.body);
     const onVisChange = () => {
       setIsVisible(!document.hidden);
     };

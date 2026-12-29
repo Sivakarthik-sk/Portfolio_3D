@@ -108,11 +108,24 @@ export function useLenisGsap(prefersReducedMotion: boolean) {
         touchMultiplier: 1.35,
       });
 
-      lenis.on('scroll', ScrollTrigger.update);
+      lenis.on('scroll', (e: { velocity?: number }) => {
+        ScrollTrigger.update();
+        store.setScrollVelocity(Math.abs(e.velocity ?? 0));
+        store.markUserInteraction();
+      });
     }
 
+    let lastScrollY = window.scrollY;
     const tick = (time: number) => {
       lenis?.raf(time * 1000);
+      if (!lenis) {
+        const curY = window.scrollY;
+        store.setScrollVelocity(Math.abs(curY - lastScrollY) * 0.15);
+        lastScrollY = curY;
+      } else {
+        // Gentle velocity decay when wheel rests
+        store.setScrollVelocity(store.transient.scrollVelocity * 0.92);
+      }
     };
 
     gsap.ticker.add(tick);
