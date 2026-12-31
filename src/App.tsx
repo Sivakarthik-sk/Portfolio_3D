@@ -62,14 +62,12 @@ function LiveSpeechCaptionBar() {
   const setTtsNotice = useSceneStore((s) => s.setTtsNotice);
   const isChatOpen = useSceneStore((s) => s.isChatOpen);
 
-  if (!captionText && !ttsNotice) return null;
+  if ((!captionText && !ttsNotice) || isChatOpen) return null;
 
   return (
     <div
       data-no-robot-click="true"
-      className={`pointer-events-none fixed left-1/2 z-30 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 transition-all duration-300 ${
-        isChatOpen ? 'bottom-24 sm:bottom-28' : 'bottom-24 sm:bottom-28'
-      }`}
+      className="pointer-events-none fixed bottom-24 left-1/2 z-30 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 transition-all duration-300 sm:bottom-28"
     >
       {captionText && (
         <div

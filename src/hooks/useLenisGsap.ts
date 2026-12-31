@@ -132,46 +132,58 @@ export function useLenisGsap(prefersReducedMotion: boolean) {
     gsap.ticker.lagSmoothing(0);
 
     let sections = measureSections();
+    let lastScrollHeight = document.documentElement.scrollHeight;
     let wasInContact = false;
 
     const handleRefresh = () => {
       sections = measureSections();
+      lastScrollHeight = document.documentElement.scrollHeight;
     };
 
     ScrollTrigger.addEventListener('refresh', handleRefresh);
+
+    const syncFromScrollY = () => {
+      const docHeight = document.documentElement.scrollHeight;
+      if (Math.abs(docHeight - lastScrollHeight) > 40) {
+        sections = measureSections();
+        lastScrollHeight = docHeight;
+      }
+
+      const currentY = window.scrollY;
+      const { progress, activeSection } = mapScrollYToCanonicalProgress(
+        currentY,
+        sections,
+      );
+
+      store.setScrollProgress(progress);
+      store.setActiveSection(activeSection);
+
+      if (activeSection === 'projects' || activeSection === 'research') {
+        store.setRobotMood('focused');
+      } else if (activeSection === 'contact') {
+        store.setRobotMood('happy');
+        if (!wasInContact) {
+          wasInContact = true;
+          store.triggerWave();
+        }
+      } else {
+        store.setRobotMood('neutral');
+      }
+
+      if (activeSection !== 'contact') {
+        wasInContact = false;
+      }
+    };
 
     const masterTrigger = ScrollTrigger.create({
       trigger: document.documentElement,
       start: 'top top',
       end: 'bottom bottom',
       scrub: prefersReducedMotion ? false : 1.2,
-      onUpdate: () => {
-        const currentY = window.scrollY;
-        const { progress, activeSection } = mapScrollYToCanonicalProgress(
-          currentY,
-          sections,
-        );
-
-        store.setScrollProgress(progress);
-        store.setActiveSection(activeSection);
-
-        if (activeSection === 'projects' || activeSection === 'research') {
-          store.setRobotMood('focused');
-        } else if (activeSection === 'contact') {
-          store.setRobotMood('happy');
-          if (!wasInContact) {
-            wasInContact = true;
-            store.triggerWave();
-          }
-        } else {
-          store.setRobotMood('neutral');
-        }
-
-        if (activeSection !== 'contact') {
-          wasInContact = false;
-        }
-      },
+      onUpdate: syncFromScrollY,
     });
+
+    window.addEventListener('scroll', syncFromScrollY, { passive: true });
 
     const handleNavigate = (event: Event) => {
       const custom = event as CustomEvent<{ target: string }>;
@@ -193,6 +205,7 @@ export function useLenisGsap(prefersReducedMotion: boolean) {
 
     return () => {
       window.clearTimeout(refreshId);
+      window.removeEventListener('scroll', syncFromScrollY);
       window.removeEventListener('portfolio:scroll-to', handleNavigate);
       ScrollTrigger.removeEventListener('refresh', handleRefresh);
       masterTrigger.kill();

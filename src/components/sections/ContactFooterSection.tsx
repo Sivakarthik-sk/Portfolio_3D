@@ -74,8 +74,8 @@ export function ContactFooterSection() {
         </h2>
         <p className="mt-2.5 text-xs text-[var(--text-secondary)] sm:text-base">
           {isTamil
-            ? '2027 கோடைகால AI, ரோபோடிக்ஸ் & ஆட்டோனாமஸ் ஆராய்ச்சிப் பணிகளுக்குத் தயார்.'
-            : 'Open to Summer 2027 AI, Robotics, and Autonomous Systems research internships and engineering collaborations.'}
+            ? '2028 ஜெர்மனி (TU9 & RWTH Aachen) எம்.எஸ். ஆராய்ச்சி, AI, ரோபோடிக்ஸ் & ஆட்டோனாமஸ் வாகன ஒத்துழைப்புகளுக்குத் தயார்.'
+            : 'Targeting 2028 MS Entry in Germany (TU9 & RWTH Aachen) · Open to AI, Robotics & Autonomous Systems research collaborations.'}
         </p>
       </div>
 

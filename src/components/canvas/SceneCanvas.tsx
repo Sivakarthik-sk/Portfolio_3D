@@ -1,9 +1,10 @@
 import { Component, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { useSceneStore } from '../../store/useSceneStore';
 import { AmbientGrid } from './AmbientGrid';
 import { CameraRig } from './CameraRig';
 import { GreetingRobot } from './GreetingRobot';
+import { SharedViewPort } from './SharedView';
 import { StudioLighting } from './StudioLighting';
 
 interface SceneCanvasProps {
@@ -35,6 +36,17 @@ class WebGLErrorBoundary extends Component<
     }
     return this.props.children;
   }
+}
+
+/**
+ * On mobile, EffectComposer is disabled; because SharedView registers priority 2,
+ * we render the main scene explicitly at priority 1 so GreetingRobot keeps drawing.
+ */
+function MobileMainRenderer() {
+  useFrame(({ gl, scene, camera }) => {
+    gl.render(scene, camera);
+  }, 1);
+  return null;
 }
 
 export function SceneCanvas({
@@ -122,6 +134,7 @@ export function SceneCanvas({
         >
           <Suspense fallback={null}>
             <StudioLighting isMobile={isMobile} />
+            {isMobile && <MobileMainRenderer />}
             <AmbientGrid
               isMobile={isMobile}
               prefersReducedMotion={prefersReducedMotion}
@@ -134,6 +147,7 @@ export function SceneCanvas({
               isMobile={isMobile}
               prefersReducedMotion={prefersReducedMotion}
             />
+            <SharedViewPort />
           </Suspense>
         </Canvas>
       </WebGLErrorBoundary>

@@ -2,8 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
   Copy,
+  Info,
   Loader2,
   Mail,
+  MessageCircle,
   Phone,
   Send,
   Sparkles,
@@ -13,28 +15,28 @@ import { PORTFOLIO_PROFILE } from '../../data/portfolio';
 import { useSceneStore } from '../../store/useSceneStore';
 
 type ContactMethod = 'email' | 'mobile';
-type SubmitState = 'idle' | 'submitting' | 'success' | 'error';
+type SubmitState = 'idle' | 'submitting' | 'success' | 'error' | 'unconfigured';
 
 const COUNTRY_CODES = [
   { code: '+91', label: '+91 IN' },
+  { code: '+49', label: '+49 DE' },
   { code: '+1', label: '+1 US/CA' },
   { code: '+44', label: '+44 UK' },
-  { code: '+49', label: '+49 DE' },
   { code: '+81', label: '+81 JP' },
   { code: 'Other', label: 'Other' },
 ];
 
 const TOPICS_EN = [
-  'Research Collaboration',
+  '2028 MS / Research Lab',
   'Internship / Hiring',
-  'Robotics / EV Project',
+  'EV / Robotics Collaboration',
   'General Inquiry',
 ];
 
 const TOPICS_TA = [
-  'ஆராய்ச்சி ஒத்துழைப்பு',
+  '2028 MS / ஆராய்ச்சி ஆய்வகம்',
   'இன்டர்ன்ஷிப் / பணி',
-  'ரோபோடிக்ஸ் / EV திட்டம்',
+  'EV / ரோபோடிக்ஸ் ஒத்துழைப்பு',
   'பொது விசாரணை',
 ];
 
@@ -56,11 +58,12 @@ export function ContactModal() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
-  const [topic, setTopic] = useState(TOPICS_EN[1]);
+  const [topic, setTopic] = useState(TOPICS_EN[0]);
   const [message, setMessage] = useState('');
-  const [honey, setHoney] = useState('');
+  const [botcheck, setBotcheck] = useState(false);
 
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [apiErrorDetail, setApiErrorDetail] = useState<string | null>(null);
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
 
   // Auto-open once per browser session after 1.2s dwell in Contact Footer (>= 94%)
@@ -76,9 +79,16 @@ export function ContactModal() {
       }
 
       const state = useSceneStore.getState();
+      const contactEl = document.querySelector<HTMLElement>('[data-section="contact"]');
+      const contactRect = contactEl?.getBoundingClientRect();
+      const inContactViewport =
+        Boolean(contactRect) &&
+        (contactRect as DOMRect).top <= window.innerHeight * 0.55 &&
+        (contactRect as DOMRect).bottom >= window.innerHeight * 0.4;
+
       const eligible =
         state.preloaderDone &&
-        state.transient.scrollProgress >= 0.94 &&
+        (state.transient.scrollProgress >= 0.93 || inContactViewport) &&
         !state.isContactOpen &&
         !state.isChatOpen &&
         !state.isResumeOpen &&
@@ -89,8 +99,16 @@ export function ContactModal() {
         if (dwellTimer === undefined) {
           dwellTimer = window.setTimeout(() => {
             const latest = useSceneStore.getState();
+            const latestRect = document
+              .querySelector<HTMLElement>('[data-section="contact"]')
+              ?.getBoundingClientRect();
+            const stillInContact =
+              latest.transient.scrollProgress >= 0.93 ||
+              (Boolean(latestRect) &&
+                (latestRect as DOMRect).top <= window.innerHeight * 0.55);
+
             if (
-              latest.transient.scrollProgress >= 0.94 &&
+              stillInContact &&
               !latest.isChatOpen &&
               !latest.isResumeOpen &&
               !latest.isContactOpen
@@ -121,7 +139,6 @@ export function ContactModal() {
 
   const handleClose = () => {
     setContactOpen(false);
-    // Polite mini-nod reaction when visitor closes the popup
     triggerThemeReact();
   };
 
@@ -137,33 +154,45 @@ export function ContactModal() {
   }, [isContactOpen]);
 
   useEffect(() => {
-    setTopic(isTamil ? TOPICS_TA[1] : TOPICS_EN[1]);
+    setTopic(isTamil ? TOPICS_TA[0] : TOPICS_EN[0]);
   }, [isTamil]);
 
   if (!isContactOpen) return null;
 
-  const resolvedDialCode = countryCode === 'Other' ? customCode.trim() : countryCode;
+  const resolvedDialCode =
+    countryCode === 'Other' ? customCode.trim() : countryCode;
   const formattedMobile = `${resolvedDialCode} ${mobile.replace(/\D/g, '')}`.trim();
 
-  const buildMailtoUrl = () => {
-    const subject = encodeURIComponent(`[Portfolio Inquiry] ${topic} — ${name || 'Visitor'}`);
+  const buildSummaryText = () => {
     const contactLine =
       method === 'email'
-        ? `Email: ${email}`
+        ? `Email: ${email.trim()}`
         : `Mobile: ${formattedMobile}${preferWhatsapp ? ' (Prefers WhatsApp / Call reply)' : ''}`;
-    const body = encodeURIComponent(
-      `Name: ${name}\n${contactLine}\nTopic: ${topic}\nLanguage: ${language}\n\nMessage:\n${message}`,
+    return `Name: ${name.trim()}\n${contactLine}\nTopic: ${topic}\nLanguage: ${language}\n\nMessage:\n${message.trim()}`;
+  };
+
+  const buildMailtoUrl = () => {
+    const subject = encodeURIComponent(
+      `[Portfolio Inquiry] ${topic} — ${name.trim() || 'Visitor'}`,
     );
+    const body = encodeURIComponent(buildSummaryText());
     return `mailto:${PORTFOLIO_PROFILE.email}?subject=${subject}&body=${body}`;
   };
 
+  const buildWhatsAppUrl = () => {
+    const text = encodeURIComponent(
+      `Hi Sivakarthik! (${topic})\n\n${buildSummaryText()}`,
+    );
+    return `https://wa.me/?text=${text}`;
+  };
+
   const handleCopyFallbackMessage = async () => {
-    const contactLine =
-      method === 'email' ? `Email: ${email}` : `Mobile: ${formattedMobile}`;
-    const summary = `To: ${PORTFOLIO_PROFILE.email}\nName: ${name}\n${contactLine}\nTopic: ${topic}\n\n${message}`;
+    const full = `To: ${PORTFOLIO_PROFILE.email}\n${buildSummaryText()}`;
     try {
-      await navigator.clipboard.writeText(summary);
-      showToast(isTamil ? 'செய்தி நகலெடுக்கப்பட்டது' : 'Message copied to clipboard');
+      await navigator.clipboard.writeText(full);
+      showToast(
+        isTamil ? 'செய்தி நகலெடுக்கப்பட்டது' : 'Formatted message copied to clipboard',
+      );
     } catch {
       showToast(PORTFOLIO_PROFILE.email);
     }
@@ -214,56 +243,70 @@ export function ContactModal() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (honey.trim()) {
-      // Honeypot tripped — silently succeed without calling endpoint
+    if (botcheck) {
       setSubmitState('success');
       return;
     }
     if (!validate()) return;
 
+    const web3FormsKey = (
+      import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string | undefined
+    )?.trim();
+    const customEndpoint = (
+      import.meta.env.VITE_CONTACT_ENDPOINT as string | undefined
+    )?.trim();
+
+    if (!web3FormsKey && !customEndpoint) {
+      setApiErrorDetail(null);
+      setSubmitState('unconfigured');
+      return;
+    }
+
     setSubmitState('submitting');
+    setApiErrorDetail(null);
 
-    const endpoint =
-      (import.meta.env.VITE_CONTACT_ENDPOINT as string | undefined) ||
-      `https://formsubmit.co/ajax/${PORTFOLIO_PROFILE.email}`;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
 
-    const contactDetail =
-      method === 'email'
-        ? email.trim()
-        : `${formattedMobile}${preferWhatsapp ? ' [Prefers WhatsApp / Call reply]' : ''}`;
-
-    const payload = {
-      _subject: `[Portfolio 3D] ${topic} from ${name.trim()}`,
-      _template: 'table',
-      _captcha: 'false',
-      _honey: '',
-      name: name.trim(),
-      contact_method: method === 'email' ? 'Email' : 'Mobile Number',
-      contact_detail: contactDetail,
-      email: method === 'email' ? email.trim() : PORTFOLIO_PROFILE.email,
-      mobile_number: method === 'mobile' ? formattedMobile : 'N/A',
-      whatsapp_or_call_preference:
-        method === 'mobile' ? (preferWhatsapp ? 'Yes' : 'No') : 'N/A',
-      topic,
-      message:
-        method === 'mobile'
-          ? `Mobile / WhatsApp Contact: ${formattedMobile}\nPrefer WhatsApp/Call: ${preferWhatsapp ? 'Yes' : 'No'}\n\n${message.trim()}`
-          : message.trim(),
-      timestamp: new Date().toISOString(),
-      language,
-    };
+    const contactValue =
+      method === 'email' ? email.trim() : formattedMobile;
 
     try {
+      const endpoint = customEndpoint || 'https://api.web3forms.com/submit';
+      const payload = {
+        access_key: web3FormsKey,
+        subject: `[Portfolio 3D] ${topic} from ${name.trim()}`,
+        from_name: name.trim(),
+        ...(method === 'email' ? { replyto: email.trim() } : {}),
+        contact_method: method === 'email' ? 'Email' : 'Mobile Number',
+        contact_value: contactValue,
+        whatsapp_preferred: method === 'mobile' ? preferWhatsapp : false,
+        topic,
+        message: message.trim(),
+        language,
+        page_url: window.location.href,
+        botcheck: false,
+      };
+
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
+        signal: controller.signal,
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) {
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        message?: string;
+      };
+
+      if (!res.ok || data.success !== true) {
+        const msg = data.message || `HTTP ${res.status}`;
+        console.error('ContactModal Web3Forms submission failed:', res.status, data);
+        setApiErrorDetail(`HTTP ${res.status}: ${msg}`);
         setSubmitState('error');
         return;
       }
@@ -274,8 +317,18 @@ export function ContactModal() {
       setEmail('');
       setMobile('');
       setMessage('');
-    } catch {
+    } catch (err) {
+      const errMsg =
+        err instanceof DOMException && err.name === 'AbortError'
+          ? 'Request timed out (12s)'
+          : err instanceof Error
+            ? err.message
+            : 'Network error';
+      console.error('ContactModal submission error:', err);
+      setApiErrorDetail(errMsg);
       setSubmitState('error');
+    } finally {
+      window.clearTimeout(timeoutId);
     }
   };
 
@@ -301,8 +354,8 @@ export function ContactModal() {
               <Sparkles className="h-3 w-3" />
               <span>
                 {isTamil
-                  ? 'நேரடித் தொடர்பு // 2027'
-                  : 'DIRECT DISPATCH // ZERO-BACKEND'}
+                  ? 'நேரடித் தொடர்பு // ஜெர்மனி 2028'
+                  : 'DIRECT DISPATCH // WEB3FORMS'}
               </span>
             </span>
             <h3
@@ -353,14 +406,13 @@ export function ContactModal() {
           </div>
         ) : (
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-3">
-            {/* Hidden Anti-Spam Honeypot */}
+            {/* Hidden Honeypot Checkbox for Web3Forms */}
             <input
-              type="text"
-              name="_honey"
-              value={honey}
-              onChange={(e) => setHoney(e.target.value)}
+              type="checkbox"
+              name="botcheck"
+              checked={botcheck}
+              onChange={(e) => setBotcheck(e.target.checked)}
               tabIndex={-1}
-              autoComplete="off"
               className="hidden"
               aria-hidden="true"
             />
@@ -405,7 +457,7 @@ export function ContactModal() {
               </button>
             </div>
 
-            {/* Name Field */}
+            {/* Name */}
             <div>
               <label className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
                 {isTamil ? 'உங்கள் பெயர் *' : 'YOUR NAME *'}
@@ -415,12 +467,16 @@ export function ContactModal() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={isTamil ? 'உங்கள் பெயரை உள்ளிடவும்' : 'Dr. Alex Rivera / Recruiter'}
-                className="mt-1.5 w-full rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                placeholder={
+                  isTamil
+                    ? 'உங்கள் பெயரை உள்ளிடவும்'
+                    : 'Prof. / Recruiter / Collaborator Name'
+                }
+                className="mt-1 w-full rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
 
-            {/* Email OR Mobile Number Field */}
+            {/* Email OR Mobile Number */}
             {method === 'email' ? (
               <div>
                 <label className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
@@ -431,12 +487,12 @@ export function ContactModal() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@organization.com"
-                  className="mt-1.5 w-full rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                  placeholder="you@university.de / company.com"
+                  className="mt-1 w-full rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 <label className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
                   {isTamil ? 'மொபைல் / WhatsApp எண் *' : 'MOBILE / WHATSAPP NUMBER *'}
                 </label>
@@ -445,7 +501,7 @@ export function ContactModal() {
                     aria-label="Country code"
                     value={countryCode}
                     onChange={(e) => setCountryCode(e.target.value)}
-                    className="rounded-xl border border-[var(--glass-border)] bg-[var(--bg-surface)] px-3 py-2.5 font-mono-tech text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                    className="rounded-xl border border-[var(--glass-border)] bg-[var(--bg-surface)] px-3 py-2 font-mono-tech text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                   >
                     {COUNTRY_CODES.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -458,8 +514,8 @@ export function ContactModal() {
                       type="text"
                       value={customCode}
                       onChange={(e) => setCustomCode(e.target.value)}
-                      placeholder="+65"
-                      className="w-16 rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-2.5 py-2.5 font-mono-tech text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                      placeholder="+49"
+                      className="w-16 rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-2.5 py-2 font-mono-tech text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                     />
                   )}
                   <input
@@ -471,7 +527,7 @@ export function ContactModal() {
                       setMobile(e.target.value.replace(/[^\d\s-]/g, ''))
                     }
                     placeholder="9876543210"
-                    className="flex-1 rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                    className="flex-1 rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
                 <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
@@ -495,7 +551,7 @@ export function ContactModal() {
               <label className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
                 {isTamil ? 'தலைப்பு' : 'TOPIC'}
               </label>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="mt-1 flex flex-wrap gap-1.5">
                 {topics.map((t) => (
                   <button
                     key={t}
@@ -513,7 +569,7 @@ export function ContactModal() {
               </div>
             </div>
 
-            {/* Message Textarea + Live Char Counter */}
+            {/* Message Textarea */}
             <div>
               <div className="flex items-center justify-between">
                 <label className="font-mono-tech text-[11px] text-[var(--text-secondary)]">
@@ -531,10 +587,10 @@ export function ContactModal() {
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={
                   isTamil
-                    ? 'உங்கள் ஆராய்ச்சி, பணி வாய்ப்பு அல்லது திட்டம் பற்றி எழுதுங்கள்...'
-                    : 'Share details about research collaboration, Summer 2027 role, or robotics inquiry...'
+                    ? '2028 MS ஆராய்ச்சி, திட்ட ஒத்துழைப்பு அல்லது பணி வாய்ப்பு பற்றி எழுதுங்கள்...'
+                    : 'Share details about 2028 MS research, collaboration, or engineering role...'
                 }
-                className="mt-1.5 w-full resize-none rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
+                className="mt-1 w-full resize-none rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-3.5 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
 
@@ -544,28 +600,51 @@ export function ContactModal() {
               </p>
             )}
 
-            {submitState === 'error' && (
-              <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-xs text-[var(--text-primary)]">
-                <p>
-                  {isTamil
-                    ? 'நேரடி இணைப்பு தற்காலிகமாக கிடைக்கவில்லை. கீழே உள்ள மின்னஞ்சல் அல்லது நகல் விருப்பத்தைப் பயன்படுத்தவும்:'
-                    : 'Could not reach form endpoint directly (or offline). Send seamlessly with one click:'}
-                </p>
+            {/* Clear inline handling for unconfigured key OR API error + 1-click fallbacks */}
+            {(submitState === 'unconfigured' || submitState === 'error') && (
+              <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 text-xs text-[var(--text-primary)]">
+                <div className="flex items-start gap-2">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                  <p>
+                    {submitState === 'unconfigured'
+                      ? isTamil
+                        ? 'நேரடி சர்வர் மின்னஞ்சல் இன்னும் அமைக்கப்படவில்லை — கீழே உள்ள 1-கிளிக் Email அல்லது WhatsApp மூலம் அனுப்பவும்:'
+                        : "Direct server email isn't configured yet — send in 1 click via Email or WhatsApp below:"
+                      : isTamil
+                        ? `அனுப்ப முடியவில்லை (${apiErrorDetail ?? 'Network error'}). கீழே உள்ள Email அல்லது Copy விருப்பத்தைப் பயன்படுத்தவும்:`
+                        : `Couldn't send (${apiErrorDetail ?? 'Network error'}). Use Email App or Copy below:`}
+                  </p>
+                </div>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   <a
                     href={buildMailtoUrl()}
                     className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white"
                   >
                     <Mail className="h-3 w-3" />
-                    <span>{isTamil ? 'மின்னஞ்சல் செயலியில் திற' : 'Open in Email App'}</span>
+                    <span>
+                      {isTamil ? 'மின்னஞ்சல் செயலியில் திற' : 'Open in Email App'}
+                    </span>
                   </a>
+
+                  <a
+                    href={buildWhatsAppUrl()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="theme-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs"
+                  >
+                    <MessageCircle className="h-3 w-3 text-emerald-400" />
+                    <span>{isTamil ? 'WhatsApp' : 'Open on WhatsApp'}</span>
+                  </a>
+
                   <button
                     type="button"
                     onClick={() => void handleCopyFallbackMessage()}
                     className="theme-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs cursor-pointer"
                   >
                     <Copy className="h-3 w-3" />
-                    <span>{isTamil ? 'செய்தியை நகலெடு' : 'Copy Message'}</span>
+                    <span>
+                      {isTamil ? 'செய்தியை நகலெடு' : 'Copy Formatted Message'}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -574,7 +653,7 @@ export function ContactModal() {
             <button
               type="submit"
               disabled={submitState === 'submitting'}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-sm font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.3)] transition-all hover:opacity-95 disabled:opacity-60 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_0_24px_rgba(56,189,248,0.3)] transition-all hover:opacity-95 disabled:opacity-60 cursor-pointer"
             >
               {submitState === 'submitting' ? (
                 <>

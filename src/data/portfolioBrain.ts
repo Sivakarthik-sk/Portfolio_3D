@@ -1,21 +1,30 @@
 import {
   ABOUT_CONTENT,
+  ALL_PROJECTS,
   AWARDS_AND_HONORS,
   FLAGSHIP_SHOWCASE,
   PORTFOLIO_PROFILE,
   RESEARCH_MILESTONES,
-  SELECTED_PROJECTS,
+  ROAD_TO_GERMANY_2028,
 } from './portfolio';
 import type { LanguageCode } from '../store/useSceneStore';
 
 export type BrainTopic =
+  | 'germany2028'
   | 'dccf'
-  | 'siva'
-  | 'sentinel'
   | 'vru'
-  | 'robocon'
-  | 'deepfake'
+  | 'av_trajectory'
+  | 'agentos'
   | 'cyberswarm'
+  | 'robocon'
+  | 'yolo'
+  | 'sentinel'
+  | 'physical_ai'
+  | 'viasat'
+  | 'ecogram'
+  | 'kaist_urp'
+  | 'status_honesty'
+  | 'concept_archive'
   | 'skills'
   | 'education'
   | 'contact'
@@ -46,7 +55,6 @@ export interface BotResponse {
   actions: BotActionChip[];
 }
 
-// Multi-turn topic memory for follow-ups ("tell me more", "what stack?", "மேலும் சொல்லு")
 let lastTopic: BrainTopic | null = null;
 
 export function resetBrainMemory() {
@@ -54,26 +62,22 @@ export function resetBrainMemory() {
 }
 
 const SYNONYM_MAP: Record<string, string[]> = {
-  ev: ['dccf', 'carla', 'pantograph', 'charging', 'rail', 'v2i', 'mpc'],
-  car: ['dccf', 'carla', 'ev', 'vehicle'],
+  germany: ['germany2028', 'tu9', 'rwth', 'aachen', 'tum', 'ms', '2028'],
+  rwth: ['germany2028', 'aachen', 'tu9', '2028'],
+  aachen: ['germany2028', 'rwth', 'tu9', '2028'],
+  tu9: ['germany2028', 'rwth', 'aachen', '2028'],
+  ms: ['germany2028', 'masters', '2028'],
+  ev: ['dccf', 'carla', 'pantograph', 'charging', 'rail', 'v2i'],
   charging: ['dccf', 'pantograph', 'ev', 'carla', 'rail'],
   robot: ['robocon', 'tokyo', 'ros2', 'robotics'],
-  japan: ['robocon', 'tokyo', 'idc'],
   tokyo: ['robocon', 'idc', 'japan'],
-  cyber: ['sentinel', 'cyberswarm', 'security', 'threat', 'mtd'],
-  security: ['sentinel', 'cyberswarm', 'cyber', 'threat'],
+  cyber: ['cyberswarm', 'sentinel', 'viasat', 'security', 'mtd'],
   marks: ['education', 'cgpa', '9.20', 'amrita'],
   gpa: ['education', 'cgpa', '9.20', 'amrita'],
-  college: ['education', 'amrita', 'btech', 'study'],
-  hire: ['contact', 'internship', '2027', 'recruit', 'email', 'phone'],
-  job: ['contact', 'internship', '2027', 'hire'],
-  intern: ['contact', 'internship', '2027', 'research'],
+  hire: ['contact', 'internship', '2028', 'recruit', 'email', 'phone'],
   phone: ['contact', 'mobile', 'call', 'whatsapp'],
-  call: ['contact', 'mobile', 'phone', 'whatsapp'],
-  mail: ['contact', 'email'],
   yaar: ['about', 'who', 'sivakarthik'],
-  padippu: ['education', 'cgpa', 'amrita'],
-  thittam: ['projects', 'dccf', 'siva'],
+  thittam: ['projects', 'dccf', 'agentos'],
   thodarbu: ['contact', 'email', 'phone'],
 };
 
@@ -87,16 +91,13 @@ function bigrams(str: string): string[] {
   return res;
 }
 
-/** Dice coefficient similarity [0..1] for typo-resilient fuzzy matching */
 function diceSimilarity(a: string, b: string): number {
   if (a === b) return 1;
   if (a.length < 2 || b.length < 2) return 0;
   const bgA = bigrams(a);
   const bgB = bigrams(b);
   const counts = new Map<string, number>();
-  for (const g of bgA) {
-    counts.set(g, (counts.get(g) ?? 0) + 1);
-  }
+  for (const g of bgA) counts.set(g, (counts.get(g) ?? 0) + 1);
   let matches = 0;
   for (const g of bgB) {
     const c = counts.get(g) ?? 0;
@@ -118,132 +119,94 @@ interface TopicRule {
 
 const TOPIC_RULES: TopicRule[] = [
   {
+    topic: 'germany2028',
+    weight: 1.35,
+    phrases: [
+      '2028 goal',
+      '2028 ms',
+      'germany ms',
+      'rwth aachen',
+      'tu9',
+      'tu munich',
+      'road to germany',
+      'ஜெர்மனி',
+    ],
+    keywords: ['germany', 'tu9', 'rwth', 'aachen', 'munich', '2028', 'masters', 'cohort'],
+    build: (lang) => {
+      const reply =
+        lang === 'ta'
+          ? 'சிவகார்த்திக் 2028-ல் ஜெர்மனியின் TU9 மற்றும் RWTH Aachen பல்கலைக்கழகங்களில் (Transportation Systems / Intelligent Systems) எம்.எஸ். சேர்க்கையை இலக்காகக் கொண்டுள்ளார். 6 Core ஆராய்ச்சித் திட்டங்கள் இந்த விண்ணப்பத்தின் முக்கியத் தூண்களாக உள்ளன.'
+          : `Sivakarthik is targeting Winter/Summer 2028 MS Entry in Germany across the TU9 Alliance and RWTH Aachen (e.g., Transportation Systems at TUM, Transport Engineering / Human-Centered Intelligent Systems at RWTH Aachen, TU Berlin & LMU). The 6 Core Research Projects anchor this 2028 MS dossier.`;
+      return {
+        reply,
+        speechText:
+          lang === 'ta'
+            ? 'சிவகார்த்திக் 2028-ல் ஜெர்மனியில் உள்ள TU9 மற்றும் RWTH Aachen பல்கலைக்கழகங்களில் எம்.எஸ். படிக்கத் தயாராகி வருகிறார்.'
+            : 'Sivakarthik is targeting 2028 MS entry in Germany across TU9 universities and RWTH Aachen, anchored by his 6 core autonomous systems and robotics projects.',
+        mood: 'happy',
+        topic: 'germany2028',
+        actions: [
+          { label: 'Core 6 Projects', labelTa: 'முக்கிய 6 திட்டங்கள்', type: 'scroll', target: '[data-section="projects"]' },
+          { label: 'DCCF Animated Showcase', labelTa: 'DCCF அனிமேஷன்', type: 'scroll', target: '[data-section="showcase"]' },
+        ],
+      };
+    },
+  },
+  {
+    topic: 'status_honesty',
+    weight: 1.35,
+    phrases: [
+      'actually built vs proposed',
+      'built vs proposed',
+      'implemented vs proposed',
+      'which projects are built',
+      'are all 38 implemented',
+    ],
+    keywords: ['built', 'proposed', 'completed', 'status', 'real', 'concept', 'archive'],
+    build: (lang) => {
+      const reply =
+        lang === 'ta'
+          ? 'வெளிப்படைத்தன்மையுடன்: IDC Robocon 2026 (#6) மற்றும் EcoGram Nexus (#15) நடைமுறைப்படுத்தப்பட்டவை; DCCF (#1), VRU (#2), YOLO IRUVD (#7) மற்றும் CyberSwarm-MTD (#5) செயலில் உள்ள ஆராய்ச்சிகள்; #16–#38 மற்றும் #3, #4, #9 ஆகியவை எதிர்கால முன்மொழியப்பட்ட கருத்துக்கள்.'
+          : `In strict academic transparency: IDC Robocon 2026 (#6) and EcoGram Nexus (#15) are practical/community implementations; DCCF (#1), VRU Rolling-Gap (#2), CyberSwarm-MTD (#5), and YOLO IRUVD (#7) are active research/development; while #3, #4, #9, and Concept Archive items #16–#38 are honestly labeled as Proposed Concepts / Research Directions.`;
+      return {
+        reply,
+        speechText:
+          lang === 'ta'
+            ? 'IDC Robocon மற்றும் EcoGram நடைமுறைப்படுத்தப்பட்டவை; DCCF, VRU மற்றும் CyberSwarm செயலில் உள்ள ஆராய்ச்சிகள்; #16 முதல் #38 வரை முன்மொழியப்பட்ட கருத்துக்கள்.'
+            : 'IDC Robocon and EcoGram are practical implementations; DCCF, VRU, CyberSwarm, and YOLO IRUVD are active research; and items 16 through 38 are honestly tagged as proposed concepts.',
+        mood: 'focused',
+        topic: 'status_honesty',
+        actions: [
+          { label: 'View Concept Archive', labelTa: 'கருத்துக்கள் காப்பகம்', type: 'scroll', target: '[data-section="projects"]' },
+        ],
+      };
+    },
+  },
+  {
     topic: 'dccf',
-    weight: 1.25,
+    weight: 1.3,
     phrases: [
       'tell me about dccf',
       'about dccf',
       'dynamic conductive charging',
       'carla digital twin',
       'side extending pantograph',
-      'segmented rail',
-      'ev charging',
-      'flagship research',
-      'மின்சார கார்',
-      'சார்ஜிங்',
     ],
-    keywords: [
-      'dccf',
-      'carla',
-      'pantograph',
-      'slsqp',
-      'mpc',
-      'v2i',
-      '97.64',
-      'charging',
-      'ev',
-      'thermal',
-      'rail',
-    ],
+    keywords: ['dccf', 'carla', 'pantograph', 'slsqp', 'v2i', 'charging', 'ev', 'rail', 'matlab'],
     build: (lang, isFollowUp) => {
-      if (lang === 'ta') {
-        const reply = isFollowUp
-          ? 'DCCF திட்டத்தில் Python, CARLA சிமுலேட்டர், SciPy SLSQP மற்றும் ROS 2 பயன்படுத்தப்பட்டுள்ளது. 12 மீட்டர் V2I சாலை ரெயில்கள் மூலம் பாதுகாப்பாக மின்சாரம் கடத்தப்பட்டு, 1 Hz MPC கட்டுப்பாட்டால் வெப்பநிலை சீராகப் பராமரிக்கப்படுகிறது.'
-          : 'சிவகார்த்திக்கின் முதன்மை ஆராய்ச்சியான Dynamic Conductive Charging Framework (DCCF), CARLA டிஜிட்டல் ட்வின் மூலம் ஓடும் மின்சார வாகனங்களுக்கு பக்கவாட்டு பாண்டோகிராஃப் வழியாக சார்ஜ் செய்கிறது. 500 சோதனைகளில் 97.64% தொடர்புத் திறனும், 1 Hz SLSQP வெப்பக் கட்டுப்பாடும் இதில் நிரூபிக்கப்பட்டுள்ளது.';
-        return {
-          reply,
-          speechText: reply,
-          mood: 'focused',
-          topic: 'dccf',
-          actions: [
-            { label: 'Jump to DCCF Showcase', labelTa: 'DCCF காட்சிக்குச் செல்', type: 'scroll', target: '[data-section="showcase"]' },
-            { label: 'Inspect DCCF Case Study', labelTa: 'DCCF விவரம் பார்', type: 'modal', target: 'project:dccf-carla' },
-          ],
-        };
-      }
       const reply = isFollowUp
-        ? `Under the hood, DCCF is built in Python with the CARLA Simulator, SciPy SLSQP, V2I telemetry state machines, and ROS 2. Discrete 12 m road segments energize strictly beneath authenticated vehicle footprints while 1 Hz MPC regulates contact coil thermal limits.`
-        : `${FLAGSHIP_SHOWCASE.title} (DCCF) is Sivakarthik's flagship CARLA Digital Twin architecture. It models a side-extending pantograph and segmented V2I road rail, achieving a 97.64% contact ratio across N=500 Monte Carlo runs with 1 Hz SLSQP thermal MPC.`;
+        ? `Under the hood, DCCF (#1) uses CARLA & MATLAB/Simulink co-simulation, Python, SciPy SLSQP, and ROS 2 V2I state-machines—deploying a side-mounted lateral pantograph onto discrete roadside rail segments (~50 kW net / 54.26 kW grid-ref simulated target).`
+        : lang === 'ta'
+          ? 'Dynamic Conductive Charging (DCCF #1) என்பது CARLA & MATLAB சிமுலேஷன் மூலம் பக்கவாட்டு பாண்டோகிராஃப் மற்றும் V2I சாலை ரெயில்களை இணைத்து EV சார்ஜிங்கை ஆய்வு செய்யும் முதன்மைத் திட்டமாகும்.'
+          : `${FLAGSHIP_SHOWCASE.title} (#1, Research / Active Development) models a side-mounted extending pantograph connecting EVs to segmented roadside conductive rails via V2I handshake, simulated in CARLA and MATLAB (~50 kW net / 54.26 kW grid-ref target).`;
       return {
         reply,
-        speechText: isFollowUp
-          ? 'DCCF is built with Python, CARLA, SciPy SLSQP, V2I telemetry, and ROS 2, energizing 12 meter road segments safely under thermal MPC control.'
-          : 'DCCF is Sivakarthik’s flagship CARLA digital twin for dynamic conductive EV charging, achieving a 97.64 percent contact ratio across 500 runs with 1 hertz SLSQP thermal control.',
+        speechText: reply,
         mood: 'focused',
         topic: 'dccf',
         actions: [
-          { label: 'Jump to DCCF Showcase', type: 'scroll', target: '[data-section="showcase"]' },
-          { label: 'Inspect DCCF Case Study', type: 'modal', target: 'project:dccf-carla' },
-        ],
-      };
-    },
-  },
-  {
-    topic: 'sentinel',
-    weight: 1.3,
-    phrases: ['sentinel x', 'sentinel-x', 'cyber threat', 'threat investigation'],
-    keywords: ['sentinel', 'cyber', 'threat', 'soc', 'mitre', 'provenance', 'attack'],
-    build: (lang, isFollowUp) => {
-      if (lang === 'ta') {
-        const reply = isFollowUp
-          ? 'SENTINEL-X அமைப்பில் Python, PyTorch, NetworkX மற்றும் FastAPI பயன்படுத்தப்பட்டுள்ளது. இது ஹோஸ்ட் நிகழ்வுகளைப் பகுப்பாய்வு செய்து தாக்குதல் பாதைகளைத் துல்லியமாகக் கண்டறிகிறது.'
-          : 'SENTINEL-X என்பது பல-ஏஜென்ட் தன்னாட்சி சைபர் அச்சுறுத்தல் ஆய்வு அமைப்பு. இது இயந்திரக் கற்றல் கண்டறிதல், கிராஃப் தாக்குதல் பாதை மறுகட்டமைப்பு மற்றும் நம்பிக்கை-அடிப்படையிலான அபாய மதிப்பீட்டை ஒன்றிணைக்கிறது.';
-        return {
-          reply,
-          speechText: reply,
-          mood: 'focused',
-          topic: 'sentinel',
-          actions: [
-            { label: 'Inspect SENTINEL-X', labelTa: 'SENTINEL-X விவரம்', type: 'modal', target: 'project:sentinel-x' },
-          ],
-        };
-      }
-      const reply = isFollowUp
-        ? `SENTINEL-X runs on Python, PyTorch, NetworkX, Multi-Agent LLM pipelines, and FastAPI. Specialized triage agents correlate host process trees and network flows into MITRE ATT&CK causal chains with calibrated remediation playbooks.`
-        : `SENTINEL-X is a multi-agent autonomous cyber threat investigation framework. It combines ML anomaly detection, temporal provenance graph attack-path reconstruction, and confidence-aware risk scoring.`;
-      return {
-        reply,
-        speechText: reply,
-        mood: 'focused',
-        topic: 'sentinel',
-        actions: [
-          { label: 'Inspect SENTINEL-X Case Study', type: 'modal', target: 'project:sentinel-x' },
-          { label: 'View Projects Grid', type: 'scroll', target: '[data-section="projects"]' },
-        ],
-      };
-    },
-  },
-  {
-    topic: 'siva',
-    weight: 1.25,
-    phrases: ['siva assistant', 'self improving virtual assistant', 'virtual assistant'],
-    keywords: ['siva', 'playwright', 'n8n', 'deepseek', 'qwen', 'orchestrator', 'agent'],
-    build: (lang, isFollowUp) => {
-      if (lang === 'ta') {
-        const reply = isFollowUp
-          ? 'SIVA முழுமையாக லோக்கலில் இயங்கக் கூடியது. Playwright மற்றும் n8n கருவிகளுடன் DeepSeek மற்றும் Qwen மாடல்களை இணைத்து, தவறுகளிலிருந்து தானாகவே கற்றுக்கொள்ளும் திறன் கொண்டது.'
-          : 'SIVA என்பது சுயமாக மேம்படும் லோக்கல் மல்டி-ஏஜென்ட் ஏஐ உதவியாளர். இது Playwright, n8n, DeepSeek மற்றும் Qwen ஆகியவற்றை இணைத்து சிக்கலான பணிகளைத் தானியங்குபடுத்துகிறது.';
-        return {
-          reply,
-          speechText: reply,
-          mood: 'talk',
-          topic: 'siva',
-          actions: [
-            { label: 'Open SIVA Case Study', labelTa: 'SIVA விவரம்', type: 'modal', target: 'project:siva-assistant' },
-          ],
-        };
-      }
-      const reply = isFollowUp
-        ? `SIVA uses a planner-executor-critic loop powered by Python, TypeScript, Playwright browser workers, n8n webhooks, DeepSeek, and Qwen, logging failed traces to synthesize reusable workflow patches.`
-        : `SIVA (Self-Improving Virtual Assistant) is a 100% local multi-agent autonomous AI orchestration engine uniting Playwright, n8n, DeepSeek, and Qwen to plan, execute, and refine multi-step tasks.`;
-      return {
-        reply,
-        speechText: reply,
-        mood: 'talk',
-        topic: 'siva',
-        actions: [
-          { label: 'Open SIVA Case Study', type: 'modal', target: 'project:siva-assistant' },
-          { label: 'View Projects Grid', type: 'scroll', target: '[data-section="projects"]' },
+          { label: 'DCCF Animated Showcase', labelTa: 'DCCF அனிமேஷன்', type: 'scroll', target: '[data-section="showcase"]' },
+          { label: 'Inspect DCCF 3D Model', labelTa: 'DCCF 3D மாதிரி', type: 'modal', target: 'project:dccf-ev' },
         ],
       };
     },
@@ -251,390 +214,283 @@ const TOPIC_RULES: TopicRule[] = [
   {
     topic: 'vru',
     weight: 1.25,
-    phrases: ['vru crossing', 'pedestrian crossing', 'indian traffic'],
-    keywords: ['vru', 'pedestrian', 'crossing', 'bayesian', 'spatiotemporal', 'traffic'],
-    build: (lang, isFollowUp) => {
-      if (lang === 'ta') {
-        const reply = isFollowUp
-          ? 'இதில் PyTorch, OpenCV, YOLOv8 மற்றும் Graph Neural Networks பயன்படுத்தப்பட்டுள்ளன. சாலையில் பாதசாரிகளின் இயக்க நிச்சயமற்ற தன்மையை இது துல்லியமாகக் கணக்கிடுகிறது.'
-          : 'VRU Crossing Behaviour Prediction என்பது இந்தியாவின் நெரிசலான சாலைகளில் பாதசாரிகளின் நகர்வுகளை முன்னறியும் Bayesian Spatiotemporal Graph Neural Network மாதிரியாகும்.';
-        return {
-          reply,
-          speechText: reply,
-          mood: 'focused',
-          topic: 'vru',
-          actions: [
-            { label: 'Inspect VRU Case Study', labelTa: 'VRU விவரம்', type: 'modal', target: 'project:vru-crossing' },
-          ],
-        };
-      }
-      const reply = isFollowUp
-        ? `Built with PyTorch, OpenCV, YOLOv8, and Graph Neural Networks, it builds ego-centric vehicle-pedestrian interaction graphs and propagates epistemic uncertainty into multi-horizon crossing envelopes.`
-        : `VRU Crossing Behaviour Prediction is a Bayesian spatiotemporal graph architecture designed to forecast socially influenced pedestrian intent in heterogeneous Indian traffic.`;
-      return {
-        reply,
-        speechText: reply,
-        mood: 'focused',
-        topic: 'vru',
-        actions: [
-          { label: 'Inspect VRU Case Study', type: 'modal', target: 'project:vru-crossing' },
-          { label: 'View Projects Grid', type: 'scroll', target: '[data-section="projects"]' },
-        ],
-      };
-    },
+    phrases: ['vru crossing', 'rolling gap', 'pedestrian group', 'indian traffic'],
+    keywords: ['vru', 'pedestrian', 'rolling', 'bayesian', 'spatiotemporal', 'hut', 'smart'],
+    build: (lang) => ({
+      reply:
+        lang === 'ta'
+          ? 'Bayesian Spatiotemporal Graph VRU Prediction (#2, SMART / HuT Labs) என்பது இந்திய சாலைகளில் பாதசாரி குழுக்களின் rolling-gap கடக்கும் நடத்தையை GNN மற்றும் pose estimation மூலம் கணிக்கும் செயலில் உள்ள ஆராய்ச்சியாகும்.'
+          : `Core Project #2 (SMART / HuT Labs, Active Development) predicts socially influenced rolling-gap crossing behavior in pedestrian groups under heterogeneous Indian traffic using Bayesian spatiotemporal GNNs and pose estimation.`,
+      speechText:
+        'Core project 2 at SMART and HuT Labs predicts socially influenced rolling-gap crossing behavior in Indian traffic using Bayesian spatiotemporal graph networks.',
+      mood: 'focused',
+      topic: 'vru',
+      actions: [
+        { label: 'Inspect VRU 3D Model', type: 'modal', target: 'project:vru-rolling-gap' },
+      ],
+    }),
+  },
+  {
+    topic: 'agentos',
+    weight: 1.3,
+    phrases: ['agentos', 'mara algorithm', 'disaster environments', 'consequence aware memory'],
+    keywords: ['agentos', 'mara', 'disaster', 'consequence', 'vla', 'vlm'],
+    build: (lang) => ({
+      reply:
+        lang === 'ta'
+          ? 'AGENTOS (#4, Research Concept) என்பது பேரிடர் சூழல்களில் மல்டிமோடல் உணர்தல், RL, Bayesian நிச்சயமற்ற தன்மை மற்றும் MARA அல்காரிதத்தைப் பயன்படுத்தி செயல்படும் அறிவாற்றல் கட்டமைப்பாகும்.'
+          : `AGENTOS (#4, Research Concept) is a consequence-aware memory and active intelligence framework for dynamic disaster rescue—combining multimodal perception, RL, Bayesian uncertainty, and the proposed MARA decision algorithm.`,
+      speechText:
+        'AGENTOS is a consequence-aware memory and active intelligence research concept for disaster rescue, featuring the proposed MARA algorithm.',
+      mood: 'focused',
+      topic: 'agentos',
+      actions: [
+        { label: 'Inspect AGENTOS 3D', type: 'modal', target: 'project:agentos-mara' },
+      ],
+    }),
+  },
+  {
+    topic: 'yolo',
+    weight: 1.25,
+    phrases: ['yolo iruvd', 'indian road traffic', 'vehicle detection'],
+    keywords: ['yolo', 'iruvd', '4000', '14', 'cuda', 'detection'],
+    build: () => ({
+      reply: `Project #7 (Research / Development) trains YOLO on the IRUVD dataset (~4,000 images across 14 Indian road vehicle classes) using PyTorch and CUDA for heterogeneous traffic perception.`,
+      speechText:
+        'Project 7 trains YOLO on the IRUVD dataset with roughly 4,000 images across 14 Indian vehicle classes using PyTorch and CUDA.',
+      mood: 'focused',
+      topic: 'yolo',
+      actions: [
+        { label: 'Inspect YOLO IRUVD 3D', type: 'modal', target: 'project:yolo-iruvd' },
+      ],
+    }),
+  },
+  {
+    topic: 'ecogram',
+    weight: 1.25,
+    phrases: ['ecogram', 'live in labs', 'palakkuruchi', 'nagapattinam'],
+    keywords: ['ecogram', 'palakkuruchi', 'nagapattinam', 'vco', 'transect', 'village'],
+    build: () => ({
+      reply: `EcoGram Nexus (#15, Community Implementation) was a Live-in-Labs project in Palakkuruchi, Nagapattinam where Sivakarthik served as Team Lead for village resource mapping, Village Context Observation (VCO), transect walks, and problem-tree analysis.`,
+      speechText:
+        'EcoGram Nexus is a Live-in-Labs community implementation in Palakkuruchi, Nagapattinam, where Sivakarthik served as Team Lead for village mapping and VCO.',
+      mood: 'happy',
+      topic: 'ecogram',
+      actions: [
+        { label: 'Inspect EcoGram 3D', type: 'modal', target: 'project:ecogram-nexus' },
+      ],
+    }),
+  },
+  {
+    topic: 'viasat',
+    weight: 1.25,
+    phrases: ['viasat', 'ka-sat', 'ka sat'],
+    keywords: ['viasat', 'kasat', 'satellite', '2022', 'acidrain'],
+    build: () => ({
+      reply: `Project #10 (Academic Case Study) is a cybersecurity post-mortem of the 2022 Viasat KA-SAT satellite cyberattack, examining its management-plane attack mechanisms, wiper spillover, and ground-segment defense lessons.`,
+      speechText:
+        'Project 10 is an academic cybersecurity case study analyzing the 2022 Viasat KA-SAT cyberattack mechanisms and defensive lessons.',
+      mood: 'focused',
+      topic: 'viasat',
+      actions: [
+        { label: 'Inspect Viasat 3D', type: 'modal', target: 'project:viasat-kasat' },
+      ],
+    }),
+  },
+  {
+    topic: 'kaist_urp',
+    weight: 1.25,
+    phrases: ['kaist urp', 'hand interaction dataset', 'haptic interaction', 'generative motion'],
+    keywords: ['kaist', 'urp', 'haptic', 'hand', 'hri', '36', '37', '38'],
+    build: () => ({
+      reply: `Items #36–#38 in the Concept Archive are proposed Robotics & HRI research directions (potential KAIST URP ideas): #36 Multimodal Hand Interaction Dataset Collection, #37 Generative Motion Synthesis for Expressive Robots, and #38 Human-Robot Haptic Interaction Generation.`,
+      speechText:
+        'Items 36 to 38 are proposed Robotics and HRI research directions covering multimodal hand datasets, generative expressive motion, and human-robot haptic interaction.',
+      mood: 'focused',
+      topic: 'kaist_urp',
+      actions: [
+        { label: 'Open Concept Archive', type: 'scroll', target: '[data-section="projects"]' },
+      ],
+    }),
+  },
+  {
+    topic: 'sentinel',
+    weight: 1.25,
+    phrases: ['sentinel x', 'sentinel-x', 'cyber threat'],
+    keywords: ['sentinel', 'threat', 'soc', 'mitre'],
+    build: () => ({
+      reply: `SENTINEL-X (#8, Course Project Concept) is an evidence-grounded multi-agent autonomous cyber threat investigation and response concept that evolved from earlier AI Cyber Defence coursework (#11).`,
+      speechText:
+        'SENTINEL-X is a course project concept for evidence-grounded multi-agent autonomous cyber threat investigation and response.',
+      mood: 'focused',
+      topic: 'sentinel',
+      actions: [
+        { label: 'Inspect SENTINEL-X 3D', type: 'modal', target: 'project:sentinel-x-concept' },
+      ],
+    }),
+  },
+  {
+    topic: 'cyberswarm',
+    weight: 1.25,
+    phrases: ['cyberswarm', 'moving target defense'],
+    keywords: ['cyberswarm', 'mtd', 'swarm', 'edge', 'disruption'],
+    build: () => ({
+      reply: `CyberSwarm-MTD (#5, Cybersecurity Research) is a Core 6 project for decentralized edge-network protection using risk-aware swarm Moving Target Defense under disruption-budget constraints, evaluated via Monte Carlo simulations for a planned journal extension.`,
+      speechText:
+        'CyberSwarm-MTD is a core cybersecurity research project using risk-aware swarm moving target defense for decentralized edge networks.',
+      mood: 'focused',
+      topic: 'cyberswarm',
+      actions: [
+        { label: 'Inspect CyberSwarm 3D', type: 'modal', target: 'project:cyberswarm-mtd' },
+      ],
+    }),
   },
   {
     topic: 'robocon',
     weight: 1.25,
-    phrases: [
-      'idc robocon',
-      'institute of science tokyo',
-      'robotics competition',
-      'டோக்கியோ',
-      'ரோபோகான்',
-    ],
-    keywords: ['robocon', 'idc', 'tokyo', 'japan', 'robotics', 'competition'],
-    build: (lang, isFollowUp) => {
-      if (lang === 'ta') {
-        const reply = isFollowUp
-          ? 'டோக்கியோவில் நடைபெறும் சர்வதேச ரோபோடிக்ஸ் வடிவமைப்புப் போட்டியில், விரைவான இயந்திர வடிவமைப்பு மற்றும் தன்னாட்சி கட்டுப்பாட்டு உத்திகளில் சிவகார்த்திக் பங்கேற்கிறார்.'
-          : 'சிவகார்த்திக் ஜப்பானின் டோக்கியோவில் உள்ள Institute of Science Tokyo-வில் நடைபெறும் சர்வதேச IDC Robocon 2026 போட்டியாளராகத் தேர்ந்தெடுக்கப்பட்டுள்ளார்.';
-        return {
-          reply,
-          speechText: reply,
-          mood: 'happy',
-          topic: 'robocon',
-          actions: [
-            { label: 'View Research & Awards', labelTa: 'ஆராய்ச்சி & விருதுகள்', type: 'scroll', target: '[data-section="research"]' },
-          ],
-        };
-      }
-      const reply = isFollowUp
-        ? `At IDC Robocon 2026 in Tokyo, teams collaborate across international engineering cohorts on rapid mechanical prototyping, embedded actuation, and autonomous competition strategy.`
-        : `Sivakarthik is an international robotics competitor at IDC Robocon 2026 hosted at the Institute of Science Tokyo, Japan—representing international design and autonomous robotics engineering.`;
-      return {
-        reply,
-        speechText: reply,
-        mood: 'happy',
-        topic: 'robocon',
-        actions: [
-          { label: 'View Research & Awards', type: 'scroll', target: '[data-section="research"]' },
-          { label: 'Preview Resume', type: 'modal', target: 'resume' },
-        ],
-      };
-    },
-  },
-  {
-    topic: 'deepfake',
-    weight: 1.2,
-    phrases: ['deepfake detection', 'physics informed', 'iitcee 2027', 'ieee paper'],
-    keywords: ['deepfake', 'physics', 'iitcee', 'ieee', 'multimodal', 'optical'],
-    build: (lang) => {
-      const reply =
+    phrases: ['idc robocon', 'tokyo', 'raspberry pi 5', 'mobilenetv3'],
+    keywords: ['robocon', 'idc', 'tokyo', 'japan', 'rpr-220', 'pca9685', 'hardware'],
+    build: (lang) => ({
+      reply:
         lang === 'ta'
-          ? 'Physics-Informed Deepfake Detection (IITCEE 2027 / IEEE இலக்கு) என்பது வீடியோக்களில் உள்ள போலி மாற்றங்களை ஒளியியல்-ஓட்ட இயற்பியல் விதிகளுடன் கண்டறியும் மல்டி-மோடல் ஆராய்ச்சியாகும்.'
-          : `Physics-Informed Deepfake Detection (targeted for IITCEE 2027 / IEEE) is Sivakarthik's deterministic multi-modal video detection architecture combining optical-flow physical consistency constraints with spatiotemporal artifact descriptors.`;
-      return {
-        reply,
-        speechText: reply,
-        mood: 'focused',
-        topic: 'deepfake',
-        actions: [
-          { label: 'View Research Timeline', labelTa: 'ஆராய்ச்சி காலவரிசை', type: 'scroll', target: '[data-section="research"]' },
-        ],
-      };
-    },
-  },
-  {
-    topic: 'cyberswarm',
-    weight: 1.2,
-    phrases: ['cyberswarm', 'moving target defense', 'q1 journal'],
-    keywords: ['cyberswarm', 'mtd', 'swarm', 'q1', 'journal', 'edge'],
-    build: (lang) => {
-      const reply =
-        lang === 'ta'
-          ? 'CyberSwarm-MTD என்பது பரவலாக்கப்பட்ட எட்ஜ் கம்ப்யூட்டிங் அமைப்புகளைப் பாதுகாக்க ஸ்வார்ம் நுண்ணறிவைப் பயன்படுத்தும் Q1 ஆராய்ச்சி இதழ் கட்டுரையாகும்.'
-          : `CyberSwarm-MTD is Sivakarthik's Q1 peer-reviewed journal manuscript proposing swarm-intelligence adaptive Moving Target Defense to dynamically mutate attack surfaces across decentralized edge compute clusters.`;
-      return {
-        reply,
-        speechText: reply,
-        mood: 'focused',
-        topic: 'cyberswarm',
-        actions: [
-          { label: 'View Research Timeline', labelTa: 'ஆராய்ச்சி காலவரிசை', type: 'scroll', target: '[data-section="research"]' },
-        ],
-      };
-    },
-  },
-  {
-    topic: 'awards',
-    weight: 1.15,
-    phrases: [
-      'smart mobility',
-      'virtual vahana',
-      'zerocollision',
-      'solvathon',
-      'inno spark',
-      'techfest',
-      'ev oracle',
-      'awards',
-      'விருதுகள்',
-    ],
-    keywords: ['winner', 'hackathon', 'prize', 'awards', 'honors', 'solvathon', 'acm', 'iit', 'oracle'],
-    build: (lang) => {
-      const reply =
-        lang === 'ta'
-          ? 'சிவகார்த்திக் National Level Hackathon வெற்றியாளர், Smart Mobility Summit (Virtual Vahana) 3rd Prize (Team ZeroCollision), Solvathon Champion, Amrita Inno Spark 2K26 மற்றும் Techfest IIT Bombay (EV-ORACLE DYNAMIC) இறுதிப் போட்டியாளர் ஆவார்.'
-          : `Sivakarthik is a National Level Hackathon Winner & 3rd Prize laureate at Smart Mobility Summit / Virtual Vahana (Team ZeroCollision), Elite Innovator Solvathon Champion, Amrita Inno Spark 2K26 honoree, Techfest IIT Bombay finalist (EV-ORACLE DYNAMIC), and an ACM Member.`;
-      return {
-        reply,
-        speechText: reply,
-        mood: 'happy',
-        topic: 'awards',
-        actions: [
-          { label: 'View Awards Bento', labelTa: 'விருதுகள் பார்', type: 'scroll', target: '[data-section="research"]' },
-          { label: 'Preview Resume', labelTa: 'ரெஸ்யூம் பார்', type: 'modal', target: 'resume' },
-        ],
-      };
-    },
+          ? 'IDC Robocon 2026 (#6) ஜப்பானின் டோக்கியோவில் இந்தியாவைப் பிரதிநிதித்துவப்படுத்தி Raspberry Pi 5, Camera Module 3, MobileNetV3, RPR-220 மற்றும் PCA9685 சர்வோக்களுடன் உருவாக்கப்பட்ட தன்னாட்சி ரோபோடிக்ஸ் அமைப்பாகும்.'
+          : `IDC Robocon 2026 (#6, Competition / Practical Implementation) represented India internationally in Tokyo, Japan—built on Raspberry Pi 5 + Camera Module 3 with MobileNetV3 classification, RPR-220 line following, and PCA9685 servo ball handling.`,
+      speechText:
+        'At IDC Robocon 2026 in Tokyo, Sivakarthik built competition robotics hardware with Raspberry Pi 5, MobileNetV3 vision, RPR-220 line sensors, and PCA9685 servos.',
+      mood: 'happy',
+      topic: 'robocon',
+      actions: [
+        { label: 'Inspect Robocon 3D', labelTa: 'Robocon 3D பார்', type: 'modal', target: 'project:idc-robocon-2026' },
+      ],
+    }),
   },
   {
     topic: 'skills',
     weight: 1.1,
-    phrases: ['tech stack', 'programming languages', 'தொழில்நுட்பம்', 'திறன்கள்'],
-    keywords: [
-      'stack',
-      'skills',
-      'tech',
-      'pytorch',
-      'opencv',
-      'yolov8',
-      'mediapipe',
-      'ros',
-      'ros2',
-      'gazebo',
-      'mujoco',
-      'fusion',
-      'python',
-      'c++',
-      'typescript',
-      'react',
-      'electron',
-    ],
-    build: (lang) => {
-      const reply =
+    phrases: ['tech stack', 'தொழில்நுட்ப', 'திறன்கள்'],
+    keywords: ['stack', 'skills', 'pytorch', 'opencv', 'yolov8', 'ros2', 'carla', 'matlab', 'python', 'c++'],
+    build: (lang) => ({
+      reply:
         lang === 'ta'
-          ? `சிவகார்த்திக்கின் முக்கிய தொழில்நுட்பங்கள்: AI & Vision (${ABOUT_CONTENT.stackCategories[0].items.join(', ')}), Robotics & Simulation (${ABOUT_CONTENT.stackCategories[1].items.join(', ')}), மற்றும் Systems & Web (${ABOUT_CONTENT.stackCategories[2].items.join(', ')}).`
-          : `Sivakarthik's core stack spans AI & Vision (${ABOUT_CONTENT.stackCategories[0].items.join(', ')}), Robotics & Simulation (${ABOUT_CONTENT.stackCategories[1].items.join(', ')}), and Systems & Web (${ABOUT_CONTENT.stackCategories[2].items.join(', ')}).`;
-      return {
-        reply,
-        speechText:
-          lang === 'ta'
-            ? 'இவருடைய தொழில்நுட்பத் திறன்களில் PyTorch, OpenCV, YOLOv8, ROS 2 Jazzy, CARLA, Gazebo, MuJoCo, Python, C++ மற்றும் TypeScript ஆகியவை அடங்கும்.'
-            : 'His core stack combines PyTorch, YOLOv8, and OpenCV for vision; ROS 2 Jazzy, CARLA, Gazebo, and MuJoCo for robotics; plus Python, C++, TypeScript, and React.',
-        mood: 'talk',
-        topic: 'skills',
-        actions: [
-          { label: 'Explore Capabilities', labelTa: 'திறன்கள் பார்', type: 'scroll', target: '[data-section="about"]' },
-        ],
-      };
-    },
+          ? `தொழில்நுட்பங்கள்: AI & Vision (${ABOUT_CONTENT.stackCategories[0].items.join(', ')}), Robotics & Simulation (${ABOUT_CONTENT.stackCategories[1].items.join(', ')}), Systems & Web (${ABOUT_CONTENT.stackCategories[2].items.join(', ')}).`
+          : `Core stack: AI & Vision (${ABOUT_CONTENT.stackCategories[0].items.join(', ')}), Robotics & Simulation (${ABOUT_CONTENT.stackCategories[1].items.join(', ')}), and Systems & Web (${ABOUT_CONTENT.stackCategories[2].items.join(', ')}).`,
+      speechText:
+        'His stack combines PyTorch, YOLOv8, and OpenCV with ROS 2, CARLA, MATLAB Simulink, Gazebo, MuJoCo, Python, C++, and TypeScript.',
+      mood: 'talk',
+      topic: 'skills',
+      actions: [
+        { label: 'About & Stack', type: 'scroll', target: '[data-section="about"]' },
+      ],
+    }),
   },
   {
     topic: 'education',
     weight: 1.15,
-    phrases: ['cgpa', 'university', 'amrita', 'college', 'degree', 'படிப்பு', 'padippu'],
-    keywords: ['education', 'amrita', 'cgpa', '9.20', 'btech', 'cse', 'minor', 'study', 'grades'],
-    build: (lang) => {
-      const reply =
+    phrases: ['cgpa', 'amrita', 'university', 'படிப்பு'],
+    keywords: ['education', 'amrita', 'cgpa', '9.20', 'btech', 'cse', 'study'],
+    build: (lang) => ({
+      reply:
         lang === 'ta'
-          ? 'சிவகார்த்திக் அம்ரிதா விஸ்வ வித்யாபீடத்தில் B.Tech Computer Science & Engineering (AI/ML Minor) பயில்கிறார். தற்போதைய CGPA 9.20 / 10.0.'
-          : `Sivakarthik is pursuing a ${PORTFOLIO_PROFILE.degree} at ${PORTFOLIO_PROFILE.university} with a ${PORTFOLIO_PROFILE.cgpa} CGPA, alongside applied research at Amrita Smart Labs / Live-in-Labs.`;
-      return {
-        reply,
-        speechText: reply,
-        mood: 'talk',
-        topic: 'education',
-        actions: [
-          { label: 'Preview Resume', labelTa: 'ரெஸ்யூம் பார்', type: 'modal', target: 'resume' },
-          { label: 'About Section', labelTa: 'சுயவிவரம்', type: 'scroll', target: '[data-section="about"]' },
-        ],
-      };
-    },
+          ? 'அம்ரிதா விஸ்வ வித்யாபீடத்தில் B.Tech CSE (AI/ML Minor, 9.20 CGPA) பயில்கிறார்; 2028 ஜெர்மனி MS இலக்கு.'
+          : `${PORTFOLIO_PROFILE.degree} at ${PORTFOLIO_PROFILE.university} (${PORTFOLIO_PROFILE.cgpa} CGPA), preparing for Winter/Summer 2028 MS Entry in Germany (TU9 & RWTH Aachen).`,
+      speechText:
+        'Sivakarthik has a 9.20 CGPA in B.Tech Computer Science with an AI and ML minor at Amrita Vishwa Vidyapeetham, targeting 2028 MS entry in Germany.',
+      mood: 'talk',
+      topic: 'education',
+      actions: [
+        { label: 'Preview Resume', type: 'modal', target: 'resume' },
+      ],
+    }),
   },
   {
     topic: 'contact',
     weight: 1.25,
-    phrases: [
-      'summer 2027',
-      'how to contact',
-      'get in touch',
-      'send message',
-      'phone number',
-      'தொடர்பு',
-      'thodarbu',
-    ],
-    keywords: [
-      'hire',
-      'contact',
-      'email',
-      'linkedin',
-      'phone',
-      'mobile',
-      'call',
-      'whatsapp',
-      'internship',
-      'available',
-      '2027',
-      'recruit',
-      'message',
-      'collaborate',
-    ],
-    build: (lang) => {
-      const reply =
+    phrases: ['how to contact', 'send message', 'phone number', 'தொடர்பு'],
+    keywords: ['hire', 'contact', 'email', 'linkedin', 'phone', 'mobile', 'whatsapp', 'message'],
+    build: (lang) => ({
+      reply:
         lang === 'ta'
-          ? 'சிவகார்த்திக் 2027 கோடைகால AI, Robotics மற்றும் Autonomous Systems ஆராய்ச்சிப் பணிகளுக்குத் தயாராக உள்ளார். கீழே உள்ள Contact Popup மூலம் மின்னஞ்சல் அல்லது மொபைல் எண் வழியாகத் தொடர்பு கொள்ளலாம்!'
-          : `Sivakarthik is open to Summer 2027 AI, Robotics, and Autonomous Systems research internships and engineering roles. You can message him right now via Email or Mobile Number using the Contact popup, or connect on LinkedIn.`;
-      return {
-        reply,
-        speechText:
-          lang === 'ta'
-            ? 'சிவகார்த்திக் 2027 கோடைகால ஆராய்ச்சிப் பணிகளுக்குத் தயாராக உள்ளார். Contact Popup மூலம் மின்னஞ்சல் அல்லது மொபைல் எண்ணில் நேரடியாகத் தொடர்பு கொள்ளலாம்.'
-            : 'Sivakarthik is available for Summer 2027 AI and Robotics research roles. You can send him a direct message by email or mobile number using the Contact popup.',
-        mood: 'happy',
-        topic: 'contact',
-        actions: [
-          { label: 'Open Contact Popup', labelTa: 'தொடர்பு படிவம் திற', type: 'modal', target: 'contact' },
-          { label: 'Open LinkedIn', labelTa: 'LinkedIn பார்', type: 'link', target: PORTFOLIO_PROFILE.linkedin },
-          { label: 'Preview Resume', labelTa: 'ரெஸ்யூம் பார்', type: 'modal', target: 'resume' },
-        ],
-      };
-    },
+          ? 'Contact Popup மூலம் Email அல்லது Mobile Number வழியாக சிவகார்த்திக்கிற்கு நேரடியாகச் செய்தி அனுப்பலாம்!'
+          : `You can message Sivakarthik directly via Email or Mobile Number using the Contact Popup, or reach him at ${PORTFOLIO_PROFILE.email}.`,
+      speechText:
+        'Open the Contact popup below to message Sivakarthik directly by email or mobile number.',
+      mood: 'happy',
+      topic: 'contact',
+      actions: [
+        { label: 'Open Contact Popup', labelTa: 'தொடர்பு படிவம்', type: 'modal', target: 'contact' },
+        { label: 'Open LinkedIn', type: 'link', target: PORTFOLIO_PROFILE.linkedin },
+      ],
+    }),
   },
   {
     topic: 'github',
     weight: 1.2,
-    phrases: ['github link', 'source code', 'repositories', 'portfolio repo'],
-    keywords: ['github', 'repo', 'repository', 'code', 'git', 'open-source'],
-    build: (lang) => {
-      const reply =
-        lang === 'ta'
-          ? 'சிவகார்த்திக்கின் GitHub பக்கம் github.com/Sivakarthik-sk ஆகும். இந்த 3D போர்ட்ஃபோலியோவின் குறியீடும் Portfolio_3D களஞ்சியத்தில் உள்ளது.'
-          : `Sivakarthik's GitHub profile is github.com/Sivakarthik-sk, hosting his robotics simulators, AI orchestration engines, and this 3D portfolio repository (Portfolio_3D).`;
-      return {
-        reply,
-        speechText:
-          lang === 'ta'
-            ? 'சிவகார்த்திக்கின் GitHub சுயவிவரத்தைப் பார்க்க கீழே உள்ள பட்டனை கிளிக் செய்யுங்கள்.'
-            : 'You can explore Sivakarthik’s simulators and repositories on his GitHub profile using the link below.',
-        mood: 'talk',
-        topic: 'github',
-        actions: [
-          { label: 'Open GitHub Profile', labelTa: 'GitHub திற', type: 'link', target: PORTFOLIO_PROFILE.github },
-          { label: 'Portfolio_3D Repo', labelTa: 'Portfolio_3D குறியீடு', type: 'link', target: PORTFOLIO_PROFILE.portfolioRepo },
-        ],
-      };
-    },
-  },
-  {
-    topic: 'resume',
-    weight: 1.15,
-    phrases: ['download resume', 'preview resume', 'curriculum vitae'],
-    keywords: ['resume', 'cv', 'pdf'],
-    build: (lang) => {
-      const reply =
-        lang === 'ta'
-          ? 'சிவகார்த்திக்கின் கல்வி, ஆராய்ச்சி, திட்டங்கள் மற்றும் விருதுகளைக் கொண்ட ரெஸ்யூமை இங்கே உடனடியாகப் பார்க்கலாம் அல்லது பதிவிறக்கலாம்.'
-          : `You can open Sivakarthik's interactive Resume viewer right here to inspect his education (9.20 CGPA), research publications, engineering projects, and awards, or download the PDF.`;
-      return {
-        reply,
-        speechText: reply,
-        mood: 'talk',
-        topic: 'resume',
-        actions: [
-          { label: 'Preview Resume', labelTa: 'ரெஸ்யூம் திற', type: 'modal', target: 'resume' },
-        ],
-      };
-    },
+    phrases: ['github link', 'source code', 'portfolio_3d'],
+    keywords: ['github', 'repo', 'repository', 'code'],
+    build: () => ({
+      reply: `Sivakarthik's GitHub profile is github.com/Sivakarthik-sk (Portfolio source: Portfolio_3D).`,
+      speechText: 'Visit Sivakarthik’s GitHub profile using the link below.',
+      mood: 'talk',
+      topic: 'github',
+      actions: [
+        { label: 'Open GitHub Profile', type: 'link', target: PORTFOLIO_PROFILE.github },
+        { label: 'Portfolio_3D Repo', type: 'link', target: PORTFOLIO_PROFILE.portfolioRepo },
+      ],
+    }),
   },
   {
     topic: 'projects',
     weight: 1.0,
-    phrases: ['avaru projects enna', 'all projects', 'what has he built', 'திட்டங்கள்'],
-    keywords: ['projects', 'proejcts', 'built', 'systems', 'work', 'portfolio', 'thittangal'],
-    build: (lang) => {
-      const reply =
+    phrases: ['avaru projects enna', 'all 38 projects', 'core 6', 'திட்டங்கள்'],
+    keywords: ['projects', 'proejcts', 'archive', '38', 'systems', 'work'],
+    build: (lang) => ({
+      reply:
         lang === 'ta'
-          ? 'முக்கியத் திட்டங்கள்: (1) DCCF — CARLA மின்சார வாகன சார்ஜிங் டிஜிட்டல் ட்வின்; (2) SIVA — சுய-மேம்பாட்டு லோக்கல் AI உதவியாளர்; (3) SENTINEL-X — தன்னாட்சி சைபர் பாதுகாப்பு அமைப்பு; (4) VRU Crossing Prediction — இந்திய சாலை பாதசாரி கணிப்பு மாதிரி.'
-          : `Key systems include: (1) DCCF — CARLA Digital Twin for dynamic EV charging; (2) SIVA — local multi-agent AI orchestrator; (3) SENTINEL-X — autonomous cyber threat graph engine; and (4) VRU Crossing Prediction — Bayesian spatiotemporal graph network for mixed Indian traffic.`;
-      return {
-        reply,
-        speechText:
-          lang === 'ta'
-            ? 'சிவகார்த்திக்கின் முக்கியத் திட்டங்களில் DCCF மின்சார வாகன சார்ஜிங், SIVA AI உதவியாளர், SENTINEL-X சைபர் பாதுகாப்பு மற்றும் VRU பாதசாரி கணிப்பு ஆகியவை அடங்கும்.'
-            : 'His featured systems include the DCCF digital twin, SIVA local multi-agent orchestrator, SENTINEL-X cyber defense engine, and Bayesian VRU crossing prediction.',
-        mood: 'talk',
-        topic: 'projects',
-        actions: [
-          { label: 'View Projects Grid', labelTa: 'திட்டங்கள் பார்', type: 'scroll', target: '[data-section="projects"]' },
-          { label: 'Inspect DCCF Case Study', labelTa: 'DCCF விவரம்', type: 'modal', target: 'project:dccf-carla' },
-        ],
-      };
-    },
+          ? 'மொத்தம் 38 திட்டங்கள் & ஆராய்ச்சிப் பதிவுகள் உள்ளன: 6 Core 2028 ஜெர்மனி MS திட்டங்கள் (DCCF, VRU, Trajectory, AGENTOS, CyberSwarm-MTD, IDC Robocon), 9 Tier-2 திட்டங்கள் மற்றும் 23 கருத்துக்கள் காப்பகம்.'
+          : `The portfolio organizes 38 entries transparently: 6 Core 2028 Germany MS pillars (DCCF, VRU Rolling-Gap, Risk-Aware Trajectory, AGENTOS/MARA, CyberSwarm-MTD, IDC Robocon 2026), 9 Tier-2 active/academic projects (#7–#15), and 23 proposed concepts (#16–#38).`,
+      speechText:
+        'The portfolio covers 38 entries anchored by 6 core Germany 2028 research projects, 9 active or academic entries, and 23 clearly labeled proposed concepts.',
+      mood: 'talk',
+      topic: 'projects',
+      actions: [
+        { label: 'Core 6 Projects', type: 'scroll', target: '[data-section="projects"]' },
+        { label: 'DCCF Animated Showcase', type: 'scroll', target: '[data-section="showcase"]' },
+      ],
+    }),
   },
   {
     topic: 'about',
     weight: 0.95,
-    phrases: ['who is sivakarthik', 'tell me about sivakarthik', 'tell me about him', 'about sivakarthik', 'vanakkam', 'வணக்கம்', 'சிவகார்த்திக் யார்'],
-    keywords: ['who', 'sivakarthik', 'baskar', 'bio', 'hello', 'hi', 'hey', 'vanakkam', 'yaar', 'nandri', 'super'],
-    build: (lang) => {
-      const reply =
+    phrases: ['who is sivakarthik', 'tell me about sivakarthik', 'vanakkam', 'வணக்கம்'],
+    keywords: ['who', 'sivakarthik', 'baskar', 'bio', 'hello', 'hi', 'hey', 'vanakkam', 'yaar'],
+    build: (lang) => ({
+      reply:
         lang === 'ta'
-          ? 'வணக்கம்! சிவகார்த்திக் பாஸ்கர் அம்ரிதா விஸ்வ வித்யாபீடத்தில் B.Tech CSE (AI/ML Minor, 9.20 CGPA) பயிலும் AI, Robotics & Autonomous Systems பொறியாளர். CARLA டிஜிட்டல் ட்வின், ROS 2 ரோபோடிக்ஸ் மற்றும் மல்டி-ஏஜென்ட் AI துறைகளில் ஆராய்ச்சி செய்கிறார்.'
-          : `${PORTFOLIO_PROFILE.name} is an AI, Robotics & Autonomous Systems Engineer pursuing a ${PORTFOLIO_PROFILE.degree} at ${PORTFOLIO_PROFILE.university} (${PORTFOLIO_PROFILE.cgpa} CGPA), focused on CARLA digital twins, multi-agent AI, and physical robotics.`;
-      return {
-        reply,
-        speechText:
-          lang === 'ta'
-            ? 'வணக்கம்! சிவகார்த்திக் பாஸ்கர் AI, ரோபோடிக்ஸ் மற்றும் ஆட்டோனாமஸ் வாகனப் பொறியாளர். 9.20 CGPA உடன் அம்ரிதா பல்கலைக்கழகத்தில் பயில்கிறார்.'
-            : 'Sivakarthik Baskar is an AI, Robotics, and Autonomous Systems engineer with a 9.20 CGPA at Amrita Vishwa Vidyapeetham, specializing in CARLA digital twins, multi-agent AI, and physical robotics.',
-        mood: 'happy',
-        topic: 'about',
-        actions: [
-          { label: 'Explore About & Stack', labelTa: 'சுயவிவரம் பார்', type: 'scroll', target: '[data-section="about"]' },
-          { label: 'Preview Resume', labelTa: 'ரெஸ்யூம் பார்', type: 'modal', target: 'resume' },
-        ],
-      };
-    },
+          ? 'வணக்கம்! சிவகார்த்திக் பாஸ்கர் 2028 ஜெர்மனி TU9 / RWTH Aachen எம்.எஸ். சேர்க்கையை இலக்காகக் கொண்ட AI, Autonomous Vehicles & Robotics ஆய்வாளர் (9.20 CGPA, IDC Robocon Tokyo).'
+          : `${PORTFOLIO_PROFILE.name} is an AI, Autonomous Vehicles, Robotics & ITS researcher (${PORTFOLIO_PROFILE.cgpa} CGPA, IDC Robocon Tokyo) targeting Winter/Summer 2028 MS Entry in Germany (TU9 & RWTH Aachen).`,
+      speechText:
+        'Sivakarthik Baskar is an AI, Autonomous Vehicles, and Robotics researcher targeting 2028 MS entry in Germany across TU9 and RWTH Aachen.',
+      mood: 'happy',
+      topic: 'about',
+      actions: [
+        { label: 'Road to Germany 2028', type: 'scroll', target: '[data-section="about"]' },
+        { label: 'Preview Resume', type: 'modal', target: 'resume' },
+      ],
+    }),
   },
 ];
 
 function isFollowUpQuery(normalized: string): boolean {
-  const followUpTriggers = [
+  return [
     'tell me more',
     'more detail',
-    'more details',
-    'elaborate',
     'what stack',
-    'which stack',
     'what tech',
     'tech did he use',
     'how does it work',
-    'any link',
-    'results',
-    'metrics',
     'மேலும்',
     'விவரம்',
-    'அது என்ன',
-  ];
-  return followUpTriggers.some((phrase) => normalized.includes(phrase));
-}
-
-function detectLanguageHint(normalized: string, activeLang: LanguageCode): LanguageCode {
-  if (/[\u0B80-\u0BFF]/.test(normalized) || normalized.includes('tamil') || normalized.includes('tamli')) {
-    return 'ta';
-  }
-  return activeLang;
+  ].some((p) => normalized.includes(p));
 }
 
 export async function queryPortfolioBrain(
@@ -642,7 +498,6 @@ export async function queryPortfolioBrain(
   history: ChatHistoryTurn[],
   language: LanguageCode,
 ): Promise<BotResponse> {
-  // 1. Try secure Vercel Serverless LLM Endpoint (/api/chat) first
   try {
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 7000);
@@ -666,7 +521,6 @@ export async function queryPortfolioBrain(
         mood?: 'talk' | 'happy' | 'focused';
         actions?: BotActionChip[];
       };
-
       if (!data.fallback && data.reply) {
         return {
           reply: data.reply,
@@ -678,56 +532,31 @@ export async function queryPortfolioBrain(
       }
     }
   } catch {
-    // Seamless fallback to local semantic brain when offline / Vite dev / unconfigured
+    // Seamless fallback to local brain
   }
 
-  // 2. Upgraded Client-Side Semantic Local Brain
   const normalized = query.toLowerCase().trim();
-  const effectiveLang = detectLanguageHint(normalized, language);
+  const effectiveLang: LanguageCode =
+    /[\u0B80-\u0BFF]/.test(normalized) || normalized.includes('tamil')
+      ? 'ta'
+      : language;
   const rawTokens = normalized.split(/[^a-z0-9\u0B80-\u0BFF.+]+/).filter(Boolean);
 
-  // Expand synonyms
   const expandedTokens = new Set<string>(rawTokens);
   for (const token of rawTokens) {
     const syns = SYNONYM_MAP[token];
-    if (syns) {
-      for (const s of syns) expandedTokens.add(s);
-    }
+    if (syns) for (const s of syns) expandedTokens.add(s);
   }
   const tokens = Array.from(expandedTokens);
 
-  // Handle explicit gratitude / sign-off gracefully
-  if (
-    ['thanks', 'thank you', 'nandri', 'நன்றி', 'bye', 'cool', 'awesome', 'super', 'சூப்பர்'].some(
-      (g) => normalized === g || normalized.startsWith(`${g} `),
-    )
-  ) {
-    const reply =
-      effectiveLang === 'ta'
-        ? 'மகிழ்ச்சி! வேறு ஏதேனும் சந்தேகம் இருந்தால் கேளுங்கள், அல்லது Contact Popup மூலம் சிவகார்த்திக்கைத் தொடர்பு கொள்ளுங்கள்.'
-        : `You're welcome! Ask anything else about Sivakarthik's projects or click Open Contact Popup to reach him directly.`;
-    return {
-      reply,
-      speechText: reply,
-      mood: 'happy',
-      source: 'local',
-      actions: [
-        { label: 'Open Contact Popup', labelTa: 'தொடர்பு படிவம்', type: 'modal', target: 'contact' },
-      ],
-    };
-  }
-
   const followUp = isFollowUpQuery(normalized);
-
   let bestRule: TopicRule | null = null;
   let bestScore = 0;
 
   for (const rule of TOPIC_RULES) {
     let score = 0;
     for (const phrase of rule.phrases) {
-      if (normalized.includes(phrase)) {
-        score += 3.5 * rule.weight;
-      }
+      if (normalized.includes(phrase)) score += 3.5 * rule.weight;
     }
     for (const kw of rule.keywords) {
       if (normalized.includes(kw) || expandedTokens.has(kw)) {
@@ -741,19 +570,17 @@ export async function queryPortfolioBrain(
         }
       }
     }
-
     if (score > bestScore) {
       bestScore = score;
       bestRule = rule;
     }
   }
 
-  // Resolve follow-ups against lastTopic when no stronger new topic overrides
   if ((bestScore < 1.2 || followUp) && lastTopic) {
-    const prevRule = TOPIC_RULES.find((r) => r.topic === lastTopic);
-    if (prevRule && (bestScore < 2.2 || followUp)) {
-      const built = prevRule.build(effectiveLang, true);
-      lastTopic = prevRule.topic;
+    const prev = TOPIC_RULES.find((r) => r.topic === lastTopic);
+    if (prev && (bestScore < 2.2 || followUp)) {
+      const built = prev.build(effectiveLang, true);
+      lastTopic = prev.topic;
       return { ...built, source: 'local' };
     }
   }
@@ -766,8 +593,8 @@ export async function queryPortfolioBrain(
 
   const fallbackReply =
     effectiveLang === 'ta'
-      ? 'சிவகார்த்திக்கின் DCCF மின்சார வாகன ஆராய்ச்சி, IDC Robocon 2026 டோக்கியோ, SIVA & SENTINEL-X திட்டங்கள், தொழில்நுட்பத் திறன்கள் அல்லது 2027 கோடைகால பணி வாய்ப்புகள் பற்றி கேளுங்கள்!'
-      : `I can walk you through Sivakarthik's CARLA EV charging framework (DCCF), IDC Robocon 2026 in Tokyo, SIVA & SENTINEL-X, his tech stack, or Summer 2027 hiring availability. Try a prompt below!`;
+      ? '2028 ஜெர்மனி TU9 / RWTH Aachen இலக்கு, 6 Core திட்டங்கள் (DCCF, VRU, AGENTOS, CyberSwarm-MTD, IDC Robocon), 38 திட்டக் காப்பகம் அல்லது Contact Popup பற்றி கேளுங்கள்!'
+      : `Ask me about Sivakarthik's 2028 Germany MS goals (TU9 & RWTH Aachen), the 6 Core projects (DCCF, VRU, AGENTOS/MARA, CyberSwarm-MTD, IDC Robocon), all 38 entries, or open the Contact popup!`;
 
   return {
     reply: fallbackReply,
@@ -775,10 +602,16 @@ export async function queryPortfolioBrain(
     mood: 'talk',
     source: 'local',
     actions: [
-      { label: 'Preview Resume', labelTa: 'ரெஸ்யூம் பார்', type: 'modal', target: 'resume' },
-      { label: 'Open Contact Popup', labelTa: 'தொடர்பு படிவம்', type: 'modal', target: 'contact' },
+      { label: 'Core 6 Projects', type: 'scroll', target: '[data-section="projects"]' },
+      { label: 'DCCF Animated Showcase', type: 'scroll', target: '[data-section="showcase"]' },
+      { label: 'Open Contact Popup', type: 'modal', target: 'contact' },
     ],
   };
 }
 
-export { RESEARCH_MILESTONES, SELECTED_PROJECTS, AWARDS_AND_HONORS };
+export {
+  ALL_PROJECTS,
+  AWARDS_AND_HONORS,
+  RESEARCH_MILESTONES,
+  ROAD_TO_GERMANY_2028,
+};

@@ -526,7 +526,7 @@ export function GreetingRobot({
     const inContentBand = scrollProgress > 0.16 && scrollProgress < 0.9;
     const mobileScale =
       isMobile && inContentBand
-        ? Math.min(pose.scale, 0.43)
+        ? Math.min(pose.scale, 0.34)
         : isMobile
           ? pose.scale * 0.78
           : pose.scale;
@@ -544,7 +544,7 @@ export function GreetingRobot({
     const targetY =
       (isMobile
         ? inContentBand
-          ? 1.34
+          ? 1.54
           : pose.pos[1] + 0.1
         : pose.pos[1]) +
       celebrateHop +
@@ -552,6 +552,10 @@ export function GreetingRobot({
       (prefersReducedMotion ? 0 : Math.sin(t * floatSpeed) * floatAmp);
     const targetZ =
       (isMobile ? pose.pos[2] - 0.4 : pose.pos[2]) + (isListening ? 0.22 : 0);
+
+    const inShowcase =
+      store.activeSection === 'showcase' ||
+      (scrollProgress >= 0.355 && scrollProgress <= 0.585);
 
     if (robotRootRef.current) {
       robotRootRef.current.position.x = THREE.MathUtils.damp(
@@ -575,12 +579,12 @@ export function GreetingRobot({
 
       const nextScale = THREE.MathUtils.damp(
         robotRootRef.current.scale.x,
-        mobileScale,
-        6.0,
+        inShowcase ? 0.01 : mobileScale,
+        6.5,
         dt,
       );
       robotRootRef.current.scale.setScalar(nextScale);
-      robotRootRef.current.visible = nextScale > 0.04;
+      robotRootRef.current.visible = !inShowcase && nextScale > 0.04;
     }
 
     // Thruster ring pulse (Celebrate spin burst OR Speaking subtle thruster pulse)

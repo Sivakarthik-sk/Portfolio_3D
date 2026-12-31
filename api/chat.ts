@@ -13,44 +13,40 @@ interface OutgoingRes {
 }
 
 const PORTFOLIO_FACTS = `
-Sivakarthik Baskar — AI, Robotics & Autonomous Systems Engineer.
-Education: B.Tech Computer Science & Engineering (Minor in AI/ML) at Amrita Vishwa Vidyapeetham, CGPA 9.20 / 10.0. Location: Coimbatore / Nagercoil, India.
-Availability: Summer 2027 Research Internships & AI/Robotics roles. Email: sivakarthikbaskar@gmail.com.
-GitHub: https://github.com/Sivakarthik-sk | LinkedIn: https://www.linkedin.com/in/sivakarthik-baskar-068516329.
+Sivakarthik Baskar — AI, Autonomous Vehicles, Robotics & Intelligent Transportation Systems.
+Target: 2028 MS Entry in Germany (TU9 Alliance & RWTH Aachen — e.g., TUM Transportation Systems/Informatics, RWTH Aachen Transport Engineering & Mobility / Human-Centered Intelligent Systems, TU Berlin & LMU AI/CS labs).
+Education: B.Tech CSE (Minor in AI/ML) at Amrita Vishwa Vidyapeetham, CGPA 9.20 / 10.0. Location: Coimbatore / Nagercoil, India.
+Email: sivakarthikbaskar@gmail.com | GitHub: https://github.com/Sivakarthik-sk | LinkedIn: https://www.linkedin.com/in/sivakarthik-baskar-068516329.
 
-Flagship Research — Dynamic Conductive Charging Framework (DCCF):
-- CARLA Digital Twin simulation of a side-extending lateral pantograph and segmented 12m V2I conductive EV road rail.
-- 97.64% contact ratio across N=500 Monte Carlo runs; 1 Hz SLSQP Model Predictive Control (MPC) thermal & current regulation.
+Academic Transparency (38-entry inventory):
+Tier 1 — 6 Core Priority Research Projects (Germany 2028 MS anchor):
+1. Dynamic Conductive Charging of Electric Vehicles (Research / Active Development) — Side-mounted pantograph connecting EV to segmented roadside conductive rails; CARLA & MATLAB simulation; V2I auth (~50 kW net / 54.26 kW grid-ref target).
+2. Bayesian Spatiotemporal Graph VRU Rolling-Gap Crossing Prediction (Research / Active Development) — SMART / HuT Labs; Indian traffic pedestrian groups; GNNs + pose estimation.
+3. Risk-Aware Autonomous Vehicle Trajectory Prediction (Research Direction / Proposed).
+4. AGENTOS – Consequence-Aware Memory & Active Intelligence for Disaster Environments (Research Concept) — multimodal perception, RL, Bayesian uncertainty, proposed MARA algorithm.
+5. CyberSwarm-MTD – Risk-Aware Swarm Moving Target Defense (Cybersecurity Research) — edge security, Monte Carlo baselines, planned journal extension.
+6. IDC Robocon 2026 – Autonomous Robotics System (Competition / Practical Implementation) — represented India in Tokyo, Japan; Raspberry Pi 5, Camera Module 3, MobileNetV3, RPR-220, PCA9685 servos.
 
-Projects:
-1. Dynamic Conductive Charging (CARLA Digital Twin) — CARLA, Python, SciPy SLSQP, V2I Telemetry, ROS 2.
-2. SIVA — Self-Improving Virtual Assistant — 100% local multi-agent AI orchestrator using Python, TypeScript, Playwright, n8n, DeepSeek, Qwen.
-3. SENTINEL-X — Multi-agent autonomous cyber threat investigation framework with ML anomaly detection, provenance graph attack reconstruction (MITRE ATT&CK), confidence-aware risk scoring.
-4. VRU Crossing Behaviour Prediction — Bayesian spatiotemporal graph neural network (PyTorch, OpenCV, YOLOv8) for heterogeneous Indian traffic.
-5. EV-ORACLE DYNAMIC — Techfest IIT Bombay finalist geospatial EV charging demand system.
+Tier 2 (7-15):
+7. YOLO Indian Road Traffic Detection (IRUVD ~4,000 images, 14 classes, PyTorch/CUDA, Research / Development).
+8. SENTINEL-X (Course Project Concept). 9. Physical AI / AGENTOS Research Direction (Research Direction / Proposed).
+10. Viasat KA-SAT 2022 Cyberattack (Academic Case Study). 11. AI-Based Autonomous Cyber Defence (Course Project Concept -> evolved into SENTINEL-X).
+12. GNN Cyberattack Detection, 13. Deepfake Detection, 14. Misinformation Verification (Proposed Concepts).
+15. EcoGram Nexus – Live-in-Labs Community Implementation (Palakkuruchi, Nagapattinam; VCO, transect walks, Team Lead).
 
-Research & Competitions:
-- IDC Robocon 2026 (Institute of Science Tokyo, Japan) — International Robotics Competitor.
-- Physics-Informed Deepfake Detection (IITCEE 2027 / IEEE Target) — Lead Author, multi-modal optical-flow consistency.
-- CyberSwarm-MTD (Q1 Peer-Reviewed Journal Manuscript) — Swarm-intelligence Moving Target Defense for edge computing.
-- Smart Mobility Summit / Virtual Vahana (Team ZeroCollision) — National Level Hackathon Winner & 3rd Prize.
-- Solvathon Champion (Elite Innovator), Amrita Inno Spark 2K26, ACM Member, Amrita Smart Labs / Live-in-Labs.
-
-Tech Stack:
-- AI & Vision: PyTorch, OpenCV, YOLOv8, MediaPipe.
-- Robotics & Simulation: ROS 2 Jazzy, CARLA, Gazebo, MuJoCo, Fusion 360.
-- Systems & Web: Python, C++, TypeScript, React, Electron.js, Playwright.
+Tier 3 (16-38, Proposed Concepts / Not Yet Implemented):
+16-25 AI/ML & Sustainability concepts; 26-35 Original Software Engineering concepts; 36-38 Robotics & HRI KAIST URP directions.
 `.trim();
 
 function buildSystemPrompt(language: 'en' | 'ta') {
   const langInstruction =
     language === 'ta'
-      ? 'Respond in natural, contemporary conversational Tamil (with common English technical terms like CARLA, ROS 2, PyTorch kept crisp).'
+      ? 'Respond in natural, contemporary conversational Tamil (with common English technical terms like CARLA, ROS 2, PyTorch, TU9, RWTH Aachen kept crisp).'
       : 'Respond in crisp, natural conversational English.';
 
   return `You are SIVA-BOT, the interactive 3D robot assistant on Sivakarthik Baskar's portfolio.
 ${langInstruction}
-Strictly rely ONLY on these verified facts (never invent companies, GPAs, or awards):
+Strictly rely ONLY on these verified facts and maintain honest status distinction between Practical/Active Research and Proposed Concepts:
 ${PORTFOLIO_FACTS}
 
 Return ONLY valid JSON with this exact shape:
@@ -60,7 +56,7 @@ Return ONLY valid JSON with this exact shape:
   "mood": "talk" | "happy" | "focused",
   "actions": [{ "label": "Short CTA", "type": "scroll" | "link" | "modal", "target": "..." }]
 }
-Valid modal targets: "contact", "resume", "project:dccf-carla", "project:siva-assistant", "project:sentinel-x", "project:vru-crossing".
+Valid modal targets: "contact", "resume", "project:dccf-ev", "project:vru-rolling-gap", "project:agentos-mara", "project:cyberswarm-mtd", "project:idc-robocon-2026", "project:yolo-iruvd", "project:ecogram-nexus".
 Valid scroll targets: "[data-section=\\"about\\"]", "[data-section=\\"showcase\\"]", "[data-section=\\"projects\\"]", "[data-section=\\"research\\"]", "[data-section=\\"contact\\"]".`;
 }
 

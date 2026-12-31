@@ -115,6 +115,9 @@ export function ResumeModal() {
             <p className="mt-1 text-sm text-[var(--text-secondary)]">
               {PORTFOLIO_PROFILE.degree} · {PORTFOLIO_PROFILE.location}
             </p>
+            <p className="mt-1.5 font-mono-tech text-[11px] text-[var(--accent)]">
+              TARGETING 2028 MS ENTRY · GERMANY (TU9 &amp; RWTH AACHEN)
+            </p>
           </div>
 
           {/* Research Highlights */}
@@ -143,11 +146,11 @@ export function ResumeModal() {
             </div>
           </div>
 
-          {/* Key Projects */}
+          {/* Key Projects (Core 6 Germany 2028) */}
           <div>
             <div className="flex items-center gap-2 font-mono-tech text-xs text-[var(--accent)]">
               <Layers className="h-4 w-4" />
-              <span>KEY ENGINEERING SYSTEMS</span>
+              <span>CORE 6 RESEARCH SYSTEMS (GERMANY 2028 DOSSIER)</span>
             </div>
             <div className="mt-3 space-y-2.5">
               {SELECTED_PROJECTS.map((proj) => (
@@ -157,14 +160,14 @@ export function ResumeModal() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-display text-sm font-semibold text-[var(--text-primary)]">
-                      {proj.title}
+                      #{String(proj.number).padStart(2, '0')} · {proj.shortTitle}
                     </span>
-                    <span className="font-mono-tech text-[10px] text-[var(--text-secondary)]">
-                      {proj.stack.slice(0, 3).join(' · ')}
+                    <span className="font-mono-tech text-[10px] text-[var(--accent)]">
+                      {proj.status}
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {proj.subtitle}
+                    {proj.summary}
                   </p>
                 </div>
               ))}

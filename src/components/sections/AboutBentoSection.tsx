@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Cpu } from 'lucide-react';
-import { ABOUT_CONTENT } from '../../data/portfolio';
+import { Compass, Cpu, ShieldCheck } from 'lucide-react';
+import { ABOUT_CONTENT, ROAD_TO_GERMANY_2028 } from '../../data/portfolio';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -42,7 +42,9 @@ function AnimatedMetricValue({
         setDisplay(
           target === 2026
             ? `IDC Robocon '${String(Math.round(current)).slice(-2)}`
-            : String(Math.round(current)),
+            : target === 2028
+              ? `Germany ${Math.round(current)}`
+              : String(Math.round(current)),
         );
       }
       if (t < 1) {
@@ -215,6 +217,43 @@ export function AboutBentoSection({
                 </span>
               ),
             )}
+          </div>
+        </div>
+
+        {/* Road to Germany 2028 Target Card */}
+        <div className="glass-surface mt-4 rounded-2xl p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono-tech inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] text-[var(--accent)]">
+              <Compass className="h-3.5 w-3.5" />
+              <span>{ROAD_TO_GERMANY_2028.eyebrow}</span>
+            </span>
+            <span className="theme-pill rounded-full px-2.5 py-0.5 font-mono-tech text-[10px]">
+              {ROAD_TO_GERMANY_2028.cohort}
+            </span>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-display text-base font-semibold text-[var(--text-primary)] sm:text-lg">
+              {ROAD_TO_GERMANY_2028.universities}
+            </h3>
+          </div>
+
+          <ul className="mt-2.5 space-y-1.5 text-xs text-[var(--text-secondary)]">
+            {ROAD_TO_GERMANY_2028.tracks.map((track) => (
+              <li key={track} className="flex items-start gap-2">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
+                <span>{track}</span>
+              </li>
+            ))}
+          </ul>
+
+          <p className="mt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+            {ROAD_TO_GERMANY_2028.corePillarNote}
+          </p>
+
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--pill-bg)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
+            <span>{ROAD_TO_GERMANY_2028.transparencyNote}</span>
           </div>
         </div>
       </div>

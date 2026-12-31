@@ -49,6 +49,13 @@ export function AmbientGrid({ isMobile, prefersReducedMotion }: AmbientGridProps
     const store = useSceneStore.getState();
     const progress = store.transient.scrollProgress;
     const isLight = store.theme === 'light';
+    const inShowcase =
+      store.activeSection === 'showcase' ||
+      (progress >= 0.355 && progress <= 0.585);
+
+    if (haloRef.current) {
+      haloRef.current.visible = !inShowcase;
+    }
 
     if (innerRingMatRef.current) {
       innerRingMatRef.current.color.lerp(
